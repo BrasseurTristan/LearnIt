@@ -42,8 +42,8 @@ export const linuxAdvancedRights: Lesson = {
   },
   objectives: [
     { text: 'Prévoir les droits d’un fichier neuf avec le umask', atStep: 0 },
-    { text: 'Reconnaître setuid, setgid et sticky bit dans `ls -l`', atStep: 3 },
     { text: 'Partager un dossier entre plusieurs comptes', atStep: 2 },
+    { text: 'Reconnaître setuid, setgid et sticky bit dans `ls -l`', atStep: 3 },
     { text: 'Donner un droit à une seule personne avec une ACL', atStep: 4 },
     { text: 'Calculer l’UID d’un conteneur vu de l’hôte', atStep: 7 },
   ],
@@ -178,8 +178,8 @@ export const linuxAdvancedRights: Lesson = {
       title: 'Conteneur non privilégié : le root qui n’en est pas un',
       badge: 'CONCEPT',
       body: [
-        'Par défaut, un conteneur Proxmox est **unprivileged** (non privilégié). Le noyau y décale les numéros : 0 devient 100000 sur l’hôte, 1 devient 100001, et ainsi de suite.',
-        'Un `root` qui s’échappe n’est plus que l’UID 100000, sans pouvoir. Le même décalage, recréé sur notre banc : « à partir de 0, vers 100000, sur 65536 numéros ».',
+        'Tu l’as vu dans « Ce qu’est un conteneur : namespaces et cgroups » : par défaut, un conteneur Proxmox est **unprivileged** (non privilégié). Le noyau y décale les numéros : 0 devient 100000 sur l’hôte, 1 devient 100001, et ainsi de suite.',
+        'Un `root` qui s’échappe n’est plus que l’UID 100000, sans pouvoir. Le même décalage, recréé sur notre Debian de test : « à partir de 0, vers 100000, sur 65536 numéros ».',
       ],
       terminal: [{ cmd: 'cat /proc/self/uid_map', out: '         0     100000      65536', root: true }],
       show: box,

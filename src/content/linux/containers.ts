@@ -115,14 +115,14 @@ export const linuxContainers: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un **cgroup** (control group, groupe de contrôle) réunit des processus pour mesurer et limiter leur mémoire, leur processeur, leurs lectures disque. systemd en crée un par service.',
-        'Limite de 50 Mo, dépassée ici exprès : le noyau tue le processus dans ce groupe, et pas ailleurs.',
+        'Limite de 50 Mio, dépassée ici exprès : le noyau tue le processus dans ce groupe, et pas ailleurs.',
       ],
       terminal: [
         { cmd: 'systemctl status glouton --no-pager', out: '× glouton.service - [systemd-run] /usr/bin/tail /dev/zero\n…\n     Active: failed (Result: oom-kill) since Wed 2026-12-23 …\n…\n   Mem peak: 50M\n…' },
       ],
       show: limited,
       focus: ['ctA', 'kernel', 'cg', 'e-a-k', 'e-k-cg'],
-      states: { ctA: { title: 'glouton', badge: 'tué à 50 Mo', status: 'hot' }, cg: { badge: 'MemoryMax=50M', status: 'warn' } },
+      states: { ctA: { title: 'glouton', badge: 'tué à 50 Mio', status: 'hot' }, cg: { badge: 'MemoryMax=50M', status: 'warn' } },
       packets: [{ path: ['ctA', 'kernel', 'cg', 'kernel', 'ctA'], kind: 'req', returnKind: 'err', delay: 0, dur: 3.2 }],
     },
     {
@@ -224,7 +224,7 @@ export const linuxContainers: Lesson = {
           { text: 'Terminal 2 : le nom de la VM a-t-il changé ? Et le `sleep`, le vois-tu ?', code: 'hostname\npgrep -a sleep' },
           { text: 'Compare ses namespaces avec ceux de systemd :', code: 'P=$(pgrep -f "^sleep 777")\nsudo readlink /proc/1/ns/pid /proc/$P/ns/pid\nsudo readlink /proc/1/ns/user /proc/$P/ns/user\ngrep NSpid /proc/$P/status' },
           { text: 'La liste de tous les espaces de PID :', code: 'sudo lsns -t pid' },
-          { text: 'Terminal 1 : arrête `sleep` avec Ctrl-C, puis tape `exit`. Lance ensuite un programme trop gourmand, limité à 50 Mo :', code: 'sudo systemd-run --unit=glouton --property=MemoryMax=50M --property=MemorySwapMax=0 tail /dev/zero' },
+          { text: 'Terminal 1 : arrête `sleep` avec Ctrl-C, puis tape `exit`. Lance ensuite un programme trop gourmand, limité à 50 Mio :', code: 'sudo systemd-run --unit=glouton --property=MemoryMax=50M --property=MemorySwapMax=0 tail /dev/zero' },
           { text: 'Lis ce qui lui est arrivé, puis efface la trace de l’échec :', code: 'systemctl status glouton --no-pager\nsudo systemctl reset-failed glouton' },
         ],
         check: [

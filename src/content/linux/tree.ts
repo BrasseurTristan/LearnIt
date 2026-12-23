@@ -242,6 +242,7 @@ export const linuxTree: Lesson = {
       ],
       terminal: [{ cmd: 'stat -f -c "%n : %T" /proc /sys /run /tmp', out: '/proc : proc\n/sys : sysfs\n/run : tmpfs\n/tmp : tmpfs' }],
       show: virtual,
+      states: { proc: { badge: 'noyau' }, sys: { badge: 'noyau' }, run: { badge: 'mémoire' }, tmp: { badge: 'mémoire' } },
     },
     {
       short: 'Quiz',

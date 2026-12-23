@@ -9,7 +9,7 @@ import { useProgress } from '../store/progress'
 import { MetricsBar } from './Metrics'
 import { StepMenu } from './StepMenu'
 import { GlossaryButton } from './GlossaryPanel'
-import { Rich } from './Rich'
+import { Rich, typo } from './Rich'
 import { Terminal } from './Terminal'
 import { Quiz } from '../exercises/Quiz'
 import { CheatSheet } from '../exercises/CheatSheet'
@@ -129,12 +129,16 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
             <div className="flex items-center gap-2">
               <StepMenu steps={lesson.steps} current={index} seen={seen} onSelect={go} />
               <span className="chip max-sm:!hidden">{lesson.level}</span>
-              {step.badge && <span className={`chip ${step.sandbox ? 'max-sm:!hidden' : ''} ${step.badge === 'PROBLÈME' ? '!border-danger/50 !text-danger' : ''}`}>{step.badge}</span>}
+              {/* sur téléphone, un badge qui ne tient pas passe à la ligne, donc hors de vue */}
+              <span className="flex h-7 min-w-0 flex-1 flex-wrap items-center overflow-hidden sm:contents">
+                <span className="h-7 w-px sm:hidden" />
+                {step.badge && <span className={`chip ${step.sandbox ? 'max-sm:!hidden' : ''} ${step.badge === 'PROBLÈME' ? '!border-danger/50 !text-danger' : ''}`}>{step.badge}</span>}
+              </span>
             </div>
             {isScene && step.metrics && step.metrics.length > 0 && <MetricsBar metrics={step.metrics} />}
           </div>
-          <div className="absolute left-1/2 top-1.5 hidden -translate-x-1/2 text-center lg:block">
-            <div className="text-[0.95rem] font-semibold">{lesson.title}</div>
+          <div className="absolute left-1/2 top-1.5 hidden max-w-[27rem] -translate-x-1/2 text-center xl:block">
+            <div className="truncate text-[0.95rem] font-semibold">{lesson.title}</div>
           </div>
           <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
             <GlossaryButton lesson={lesson} onSelect={go} />
@@ -195,7 +199,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
                     <div className="eyebrow mb-2">
                       Étape {index + 1} / {lesson.steps.length}
                     </div>
-                    <h2 className="mb-2 text-[1.45rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] md:text-[1.9rem]">{step.title}</h2>
+                    <h2 className="mb-2 text-[1.45rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem] md:text-[1.9rem]">{typo(step.title)}</h2>
                     <div className="prose-lesson text-[0.98rem] text-muted">
                       {step.body.map((p, i) => (
                         <p key={i}>

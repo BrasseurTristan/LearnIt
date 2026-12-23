@@ -134,7 +134,7 @@ export const linuxSudo: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Beaucoup de commandes à la suite ? `sudo -i` ouvre un shell `root`. Quitte-le avec `exit` dès que tu as fini.',
-        '`sudo` ne couvre que la commande : le `>` est traité par **ton** shell, sans pouvoir. Passe par `tee`.',
+        'Rappel de « Chercher et enchaîner » : `sudo` ne couvre que la commande. Le `>` est traité par **ton** shell, sans pouvoir : passe par `tee`.',
         '`sudo` retient ton mot de passe 15 minutes par défaut. `sudo -k` l’oublie.',
       ],
       terminal: [
@@ -151,7 +151,7 @@ export const linuxSudo: Lesson = {
       badge: 'PROBLÈME',
       body: [
         '`sudo` ignore une ligne qu’il ne comprend pas. Si c’est celle du groupe `sudo`, tu n’as plus aucun droit pour la réparer.',
-        '`visudo` évite ça : il ouvre le fichier dans un éditeur (nano sur notre banc), cherche une **syntax error** (erreur de syntaxe), et n’enregistre pas une faute sans te prévenir. `visudo -c` vérifie sans rien ouvrir.',
+        '`visudo` évite ça : il ouvre le fichier dans un éditeur (nano sur notre Debian de test), cherche une **syntax error** (erreur de syntaxe), et n’enregistre pas une faute sans te prévenir. `visudo -c` vérifie sans rien ouvrir.',
       ],
       terminal: [
         {

@@ -14,7 +14,7 @@ export const linuxVirtualDirs: Lesson = {
   id: 'linux-proc-sys-dev',
   chapter: 'Les dossiers en détail',
   chapterIndex: 5,
-  title: '/proc, /sys, /dev et /run : les dossiers qui n’existent pas sur le disque',
+  title: '/proc, /sys, /dev et /run : des dossiers sans disque',
   summary: 'Des fichiers de taille zéro qui ont pourtant un contenu : ce sont des fenêtres sur le noyau. Apprends à y lire l’état de ta machine.',
   minutes: 18,
   level: 'Intermédiaire',

@@ -149,7 +149,7 @@ export const linuxNavigate: Lesson = {
       ],
       show: [...trunk, ...essai, ...inside],
       focus: ['essai', 'notes', 'config', 'e-essai-notes', 'e-essai-config'],
-      states: { notes: { title: 'a.txt', subtitle: 'version A' }, config: { badge: 'b.txt écrasé', status: 'warn' } },
+      states: { notes: { title: 'a.txt', subtitle: 'version A' }, config: { title: 'b.txt', badge: 'écrasé', status: 'warn' } },
       packets: [{ path: ['notes', 'essai', 'config'], kind: 'res', delay: 0, dur: 2 }],
     },
     {

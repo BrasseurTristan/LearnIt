@@ -215,13 +215,17 @@ export const linuxMounts: Lesson = {
         'Pour regarder sans rien changer : `sudo pvs`, `sudo vgs`, `sudo lvs`.',
       ],
       show: lvm,
+      packets: [
+        { path: ['pv1', 'vg', 'lv1'], kind: 'req', delay: 0, dur: 2.2 },
+        { path: ['pv2', 'vg', 'lv3'], kind: 'req', delay: 0.6, dur: 2.2 },
+      ],
     },
     {
       short: 'Quiz',
       title: 'À toi : l’espace introuvable',
       badge: 'QUIZ',
       body: ['`df -h /` annonce un disque plein à 98 %. Tu viens pourtant d’effacer un journal de 40 Go, et `du` ne trouve plus que 12 Go de fichiers.'],
-      show: dfdu,
+      show: dfdu.filter((id) => !/ghostf/.test(id)),
       quiz: {
         question: 'Quelle est l’explication la plus probable ?',
         choices: [

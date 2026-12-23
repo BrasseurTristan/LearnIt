@@ -169,7 +169,7 @@ export const linuxProcesses: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un processus ne voit pas la vraie mémoire. Le noyau lui donne une **virtual memory** (mémoire virtuelle) : des adresses à lui, traduites vers la vraie mémoire, page par page. Un programme ne peut donc pas lire celle du voisin par erreur.',
-        '`VSZ` est la taille virtuelle, `RSS` la mémoire physique vraiment utilisée, en Kio. Regarde surtout `RSS`.',
+        '`VSZ` est la taille virtuelle, `RSS` la mémoire physique vraiment utilisée. Regarde surtout `RSS`. L’unité est le Kio : 1024 octets. Un Mio vaut 1024 Kio, un Gio 1024 Mio.',
       ],
       terminal: [
         {
@@ -227,7 +227,7 @@ export const linuxProcesses: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Si la mémoire est épuisée, le noyau sacrifie un processus : c’est l’**OOM killer** (tueur en cas de mémoire épuisée). Il vise surtout celui qui en utilise le plus, pas forcément le fautif.',
-        'Un service disparaît sans message d’erreur ? Pense à lui. Dans ce test, un service limité à 50 Mio en réclame sans fin :',
+        'Un service disparaît sans message d’erreur ? Pense à lui. Dans ce test, un service limité à 50 Mio en réclame sans fin. `systemctl` et `journalctl` ont chacun leur leçon, juste après.',
       ],
       terminal: [
         { cmd: 'systemctl show gourmand -p Result', out: 'Result=oom-kill' },

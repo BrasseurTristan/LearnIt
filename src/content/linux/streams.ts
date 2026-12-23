@@ -37,8 +37,8 @@ export const linuxStreams: Lesson = {
   objectives: [
     { text: 'Séparer le résultat et les erreurs d’une commande', atStep: 2 },
     { text: 'Écrire dans un fichier de root avec tee', atStep: 4 },
-    { text: 'Trouver une ligne avec grep, un fichier avec find', atStep: 7 },
     { text: 'Assembler un tube qui répond à une vraie question', atStep: 6 },
+    { text: 'Trouver une ligne avec grep, un fichier avec find', atStep: 7 },
     { text: 'Agir sur une liste de fichiers sans accident', atStep: 8 },
   ],
   steps: [
@@ -228,8 +228,8 @@ export const linuxStreams: Lesson = {
       title: 'À toi : où est passée l’erreur ?',
       badge: 'QUIZ',
       body: ['Suis chaque flux séparément.'],
-      show: three,
-      states: { c2: { title: 'ls' } },
+      show: three.filter((id) => !/err/.test(id)),
+      states: { c2: { title: 'ls' }, out: { title: 'liste.txt' } },
       quiz: {
         question: 'Tu lances `ls /etc/hostname /absent > liste.txt`. Le dossier `/absent` n’existe pas. Que vois-tu à l’écran ?',
         choices: [

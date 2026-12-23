@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, CircleCheck, Clock, Copy, Wrench } from 'lucide-react'
 import type { Practice } from '../lesson/types'
-import { Rich } from '../lesson/Rich'
+import { Rich, typo } from '../lesson/Rich'
 
 /** Écran « Mettre en pratique » : un exercice à faire sur sa machine ou son réseau. */
 export function PracticeSheet({ title, practice }: { title: string; practice: Practice }) {
@@ -11,7 +11,7 @@ export function PracticeSheet({ title, practice }: { title: string; practice: Pr
       <div className="mx-auto max-w-3xl">
         <div className="mb-5">
           <div className="eyebrow">Mettre en pratique</div>
-          <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-3xl font-semibold tracking-tight">{typo(title)}</h2>
         </div>
 
         <p className="prose-lesson mb-4 text-[0.98rem] text-muted">

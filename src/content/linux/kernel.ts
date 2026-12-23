@@ -13,7 +13,7 @@ export const linuxKernel: Lesson = {
   chapterIndex: 1,
   title: 'Ce qu’est Linux : noyau, programmes, distribution',
   summary: 'Le mot « Linux » désigne un noyau. Vois ce qu’il fait, comment les programmes lui parlent, et ce que Debian ajoute autour.',
-  minutes: 14,
+  minutes: 16,
   level: 'Débutant',
   scene: {
     nodes: [
@@ -95,7 +95,7 @@ export const linuxKernel: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Une demande au noyau s’appelle un **system call** (appel système). Afficher un petit fichier, c’est l’ouvrir (`openat`), le lire (`read`), puis écrire à l’écran (`write`).',
-        'La commande `strace` les montre. Ci-dessous, seuls les appels qui concernent `/etc/hostname` sont gardés. Le `= 3` est le numéro que le noyau donne au fichier ouvert ; `= 4`, le nombre d’octets lus.',
+        'La commande `strace` les montre. Ici, seuls ceux qui concernent `/etc/hostname` sont gardés. `= 3` est le numéro que le noyau donne au fichier ouvert ; `= 4`, le nombre d’octets lus.',
         'Un programme appelle rarement le noyau lui-même : il passe par la **C library** (bibliothèque C), glibc sous Debian.',
       ],
       terminal: [
@@ -138,6 +138,20 @@ export const linuxKernel: Lesson = {
       packets: [{ path: ['web', 'kernel', 'web'], kind: 'req', returnKind: 'res', delay: 0, dur: 2.4 }],
     },
     {
+      short: 'Machine d’essai',
+      title: 'Prépare une machine que tu peux casser',
+      badge: 'ASTUCE',
+      body: [
+        'Chaque leçon finit par une pratique. Fais-la sur un Debian 13 à part, jamais sur un serveur qui te sert déjà.',
+        'Le mieux est une **machine virtuelle** : elle convient à toutes les leçons. Télécharge l’image « netinst » sur debian.org : `amd64` pour un PC, `arm64` pour un Mac Apple Silicon. Pendant l’installation, laisse le mot de passe `root` vide pour que ton compte ait `sudo`, et coche « SSH server ».',
+        'Un conteneur Proxmox VE suffit pour beaucoup de pratiques, pas pour celles sur le démarrage ou les disques. L’image Docker `debian`, réduite au minimum, ne convient pas.',
+        'Prends un **snapshot** (instantané) juste après l’installation : tu pourras toujours y revenir.',
+      ],
+      show: ['pc', 'shell', 'e-pc-shell', 'kernel', 'e-shell-k'],
+      states: { kernel: { title: 'Debian 13', subtitle: 'machine d’essai', badge: 'tu peux la casser', status: 'ok' } },
+      packets: [{ path: ['pc', 'shell', 'kernel'], kind: 'req', delay: 0, dur: 2 }],
+    },
+    {
       short: 'Quiz',
       title: 'À toi : quel noyau ?',
       badge: 'QUIZ',
@@ -163,7 +177,7 @@ export const linuxKernel: Lesson = {
       body: [],
       practice: {
         goal: 'Distinguer, sur ta machine, ce qui vient du noyau et ce qui vient de la distribution, puis regarder un programme parler au noyau.',
-        needs: ['une VM ou un conteneur Debian de test', 'un compte qui peut utiliser `sudo`', 'jamais ouvert de terminal ? Fais d’abord la leçon suivante, « Le shell : comprendre une ligne de commande », puis reviens ici'],
+        needs: ['une VM ou un conteneur Debian de test (étape « Prépare une machine que tu peux casser »)', 'un compte qui peut utiliser `sudo`', 'jamais ouvert de terminal ? Fais d’abord la leçon suivante, « Le shell : comprendre une ligne de commande », puis reviens ici'],
         minutes: 10,
         steps: [
           { text: 'La version du noyau :', code: 'uname -r' },
@@ -207,6 +221,10 @@ export const linuxKernel: Lesson = {
     { title: 'FAQ Debian : le noyau, les outils GNU et la distribution', url: 'https://www.debian.org/doc/manuals/debian-faq/basic-defs.en.html' },
     { title: 'intro(2) : les appels système', url: 'https://man7.org/linux/man-pages/man2/intro.2.html' },
     { title: 'Debian 13 : nouveautés de la version', url: 'https://www.debian.org/releases/trixie/release-notes/whats-new.en.html' },
+    { title: 'Debian : image d’installation « netinst »', url: 'https://www.debian.org/CD/netinst/' },
+    { title: 'Guide d’installation de Debian 13 : mot de passe root et choix des logiciels', url: 'https://www.debian.org/releases/trixie/amd64/ch06s03.en.html' },
+    { title: 'Image Docker officielle de Debian : une installation minimale', url: 'https://github.com/docker-library/docs/blob/master/debian/content.md' },
+    { title: 'Proxmox VE : les instantanés (Live Snapshots)', url: 'https://pve.proxmox.com/wiki/Live_Snapshots' },
     { title: 'Proxmox VE : questions fréquentes', url: 'https://pve.proxmox.com/wiki/FAQ' },
     { title: 'Proxmox VE : les conteneurs Linux', url: 'https://pve.proxmox.com/wiki/Linux_Container' },
   ],

@@ -14,7 +14,7 @@ Les faits et les chiffres de cette formation viennent de spécifications et de d
 
 ## La formation Linux
 
-6 parties, dans l'ordre où les notions se comprennent : premiers pas (noyau, terminal, rôle des dossiers, `nano`), utilisateurs et droits, logiciels et services (`apt`, `systemctl`, `journalctl`), accès à distance (SSH), chaque dossier en détail, puis Linux en profondeur (démarrage, droits avancés, conteneurs, dépannage).
+6 parties, dans l'ordre où les notions se comprennent : premiers pas (noyau, terminal, rôle des dossiers, `nano`), utilisateurs et droits, logiciels et services (`apt`, `systemctl`, `journalctl`), accès à distance (SSH), chaque dossier en détail, puis Linux en profondeur (démarrage, conteneurs, droits avancés, dépannage).
 
 Les sorties de terminal affichées ont été capturées sur Debian 13. Chaque leçon liste ses sources officielles sous sa fiche.
 

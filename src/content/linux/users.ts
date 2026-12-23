@@ -203,7 +203,7 @@ export const linuxUsers: Lesson = {
       badge: 'PROBLÈME',
       body: [
         '`deluser` laisse les fichiers en place. Ils gardent l’UID, qui n’a plus de nom : `ls` affiche `1002`.',
-        'Au compte suivant, `adduser` prend le premier numéro libre… et peut lui offrir ces fichiers. C’est arrivé sur notre banc. Pour effacer aussi le dossier personnel : `deluser --remove-home`.',
+        'Au compte suivant, `adduser` prend le premier numéro libre… et peut lui offrir ces fichiers. C’est arrivé sur notre Debian de test. Pour effacer aussi le dossier personnel : `deluser --remove-home`.',
         'Même piège entre deux machines : dans la formation Réseau, vois la leçon « Partager des fichiers : NFS et SMB ».',
       ],
       terminal: [

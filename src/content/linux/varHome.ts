@@ -182,6 +182,11 @@ export const linuxVarHome: Lesson = {
         { cmd: 'ls -A /home/bob', out: 'ls: cannot open directory \'/home/bob\': Permission denied' },
       ],
       show: homes,
+      states: { bob: { badge: 'fermé à Alice', status: 'warn' } },
+      packets: [
+        { path: ['skel', 'alice'], kind: 'req', delay: 0, dur: 1.6 },
+        { path: ['skel', 'bob'], kind: 'req', delay: 0.4, dur: 1.6 },
+      ],
     },
     {
       short: '/srv',

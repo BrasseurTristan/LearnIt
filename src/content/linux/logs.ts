@@ -41,8 +41,8 @@ export const linuxLogs: Lesson = {
   },
   objectives: [
     { text: 'Savoir qui collecte les messages, et d’où ils viennent', atStep: 0 },
-    { text: 'Filtrer par service, par date et par démarrage', atStep: 4 },
     { text: 'Éviter le piège du filtre par gravité', atStep: 3 },
+    { text: 'Filtrer par service, par date et par démarrage', atStep: 4 },
     { text: 'Garder les journaux après un redémarrage, sans remplir le disque', atStep: 6 },
     { text: 'Remonter d’un échec à sa cause', atStep: 8 },
   ],

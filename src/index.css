@@ -87,6 +87,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Pas de ligatures dans le code : « -- », « >= » ou « -> » doivent se lire comme ils se tapent. */
+code,
+pre,
+.font-mono,
+svg text {
+  font-variant-ligatures: none;
+}
+pre {
+  tab-size: 8;
+}
+
 /* Boutons « pilule » discrets */
 .btn {
   display: inline-flex;

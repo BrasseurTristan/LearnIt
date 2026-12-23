@@ -215,7 +215,7 @@ export const linuxEtcUsr: Lesson = {
         '`fstab` : les disques à accrocher au démarrage. `passwd` : les comptes ; malgré son nom, les empreintes des mots de passe sont dans `shadow`, que seuls root et le groupe `shadow` peuvent lire.',
         '`apt/sources.list.d/` : les dépôts d’où viennent les paquets. `ssh/` : l’accès distant. `resolv.conf` : les serveurs DNS, un fichier souvent réécrit par un autre programme.',
         '`crontab` et `cron.d/` : les tâches planifiées. `systemd/system/` : tes services.',
-        'Chacun a sa leçon plus loin.',
+        'Tu as déjà croisé les comptes, `apt`, SSH, les tâches et les services. `fstab` arrive dans « Disques, partitions et points de montage ».',
       ],
       show: keys,
     },
@@ -240,7 +240,7 @@ export const linuxEtcUsr: Lesson = {
       title: 'Et si un paquet livre un nouveau réglage ?',
       badge: 'PROBLÈME',
       body: [
-        'Tu as modifié un fichier de `/etc`, et une mise à jour apporte sa propre version. Pour les fichiers qu’il suit, appelés **conffiles** (fichiers de configuration suivis), `dpkg` compare :',
+        'Tu connais la question de `dpkg` depuis la leçon sur `apt`. Voici sa règle, pour les **conffiles** (fichiers de configuration suivis par un paquet) :',
         'Toi seul as changé : ta version reste. Le paquet seul a changé : la nouvelle s’installe. Les deux ont changé : `dpkg` **te pose la question**.',
         'Un fragment dans un dossier `.d` évite souvent cette question : ton fichier n’appartient à aucun paquet.',
         'Désinstaller un paquet laisse aussi ses réglages ; `apt purge` les efface.',
@@ -270,6 +270,7 @@ export const linuxEtcUsr: Lesson = {
       badge: 'QUIZ',
       body: ['Debian livre `/usr/lib/sysctl.d/50-default.conf`. Tu veux changer une de ses valeurs, et garder ton choix après les mises à jour.'],
       show: dropin,
+      states: { mine: { subtitle: '??-perso.conf' } },
       quiz: {
         question: 'Que fais-tu ?',
         choices: [

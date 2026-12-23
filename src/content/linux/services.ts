@@ -231,7 +231,7 @@ export const linuxServices: Lesson = {
       badge: 'QUIZ',
       body: ['Une panne très courante après une coupure de courant.'],
       show: [...core, ...boot],
-      states: { web: { badge: 'inactive (dead)', status: 'warn' } },
+      states: { web: { title: 'Ton service', subtitle: undefined, badge: 'inactive (dead)', status: 'warn' } },
       quiz: {
         question: 'Tu as écrit un service et lancé `systemctl start`. Il a tourné deux mois. Après un redémarrage de la machine, il est arrêté, sans aucune erreur. Que manquait-il ?',
         choices: [

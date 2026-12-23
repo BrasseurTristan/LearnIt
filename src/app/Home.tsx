@@ -6,7 +6,7 @@ import type { Course } from '../content'
 import { SceneView, buildPackets } from '../iso/Scene'
 import { useClock } from '../iso/Packets'
 import type { Lesson, LessonStub } from '../lesson/types'
-import { Rich } from '../lesson/Rich'
+import { Rich, typo } from '../lesson/Rich'
 import { useProgress } from '../store/progress'
 
 const LEVEL: Record<string, string> = { Débutant: 'Débutant', Intermédiaire: 'Intermédiaire', Avancé: 'Avancé' }
@@ -136,7 +136,7 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
             </span>
           )}
         </div>
-        <h3 className="font-semibold">{lesson.title}</h3>
+        <h3 className="font-semibold">{typo(lesson.title)}</h3>
         <p className="mt-1 text-sm text-muted"><Rich text={lesson.summary} /></p>
         <div className="mt-auto flex items-center gap-3 pt-4">
           <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-line">

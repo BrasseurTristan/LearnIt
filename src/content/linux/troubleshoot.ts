@@ -186,8 +186,8 @@ export const linuxTroubleshoot: Lesson = {
       title: 'Noter, puis seulement redémarrer',
       badge: 'ASTUCE',
       body: [
-        'Un redémarrage efface des preuves : les processus et leurs fichiers ouverts, tout `/run`, et même les journaux si `/var/log/journal` n’existe pas. Enregistre l’état d’abord, **sur ton poste** si le disque du serveur est plein :',
-        'Ajoute les services en échec, la sortie de `lsof +L1`, l’heure de la panne et ce qui a changé juste avant. Après coup, `journalctl -b -1` relit le démarrage précédent, si les journaux sont conservés.',
+        'Un redémarrage efface des preuves : les processus et leurs fichiers ouverts, tout `/run`, et même les journaux si `/var/log/journal` n’existe pas. Alors enregistre l’état d’abord, comme ci-dessous : le fichier arrive **sur ton poste**, même si le disque du serveur est plein.',
+        'Note aussi les services en échec, la sortie de `lsof +L1`, l’heure de la panne et ce qui a changé juste avant. Après coup, `journalctl -b -1` relit le démarrage précédent, si les journaux sont conservés.',
       ],
       terminal: [
         { cmd: 'ssh nas \'date; uptime; free -h; df -h; df -i\' > avant.txt' },
