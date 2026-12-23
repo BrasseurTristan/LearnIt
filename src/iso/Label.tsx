@@ -24,6 +24,7 @@ export function LabelView({ label, box, at, dimmed }: { label: IsoLabel; box: Te
       animate={{ opacity: dimmed ? 0.3 : 1, x: at.x, y: at.y }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
+      style={{ pointerEvents: 'none' }}
     >
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={12 * u} fill="var(--pill)" stroke={tone.stroke} strokeWidth={1} strokeDasharray={tone.dash} />
       {Icon && <Icon x={-w / 2 + 9 * u} y={-7 * u} width={14 * u} height={14 * u} color={tone.ink} strokeWidth={1.6} />}

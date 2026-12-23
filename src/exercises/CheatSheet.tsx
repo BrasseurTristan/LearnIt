@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronDown, Printer } from 'lucide-react'
-import type { CheatSheet as Sheet } from '../lesson/types'
+import { ArrowUpRight, ChevronDown, Printer } from 'lucide-react'
+import type { CheatSheet as Sheet, Source } from '../lesson/types'
 import { Rich } from '../lesson/Rich'
 
-export function CheatSheet({ sheet }: { sheet: Sheet }) {
+export function CheatSheet({ sheet, sources = [] }: { sheet: Sheet; sources?: Source[] }) {
   const [open, setOpen] = useState<number | null>(null)
   return (
     <div className="h-full overflow-y-auto overscroll-contain bg-paper px-5 pb-32 pt-6 md:px-8 print:h-auto print:overflow-visible print:p-0">
@@ -64,6 +64,20 @@ export function CheatSheet({ sheet }: { sheet: Sheet }) {
             </div>
           ))}
         </div>
+        {sources.length > 0 && (
+          <div className="break-inside-avoid">
+            <h3 className="eyebrow mb-3 mt-8">Sources</h3>
+            <ul className="space-y-1.5 text-sm text-muted">
+              {sources.map((s) => (
+                <li key={s.url}>
+                  <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:text-ink hover:underline">
+                    {s.title} <ArrowUpRight size={13} className="no-print shrink-0" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   )

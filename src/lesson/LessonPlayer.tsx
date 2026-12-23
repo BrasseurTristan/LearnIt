@@ -4,12 +4,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, Pause, Play, RotateCcw } from 'lucide-react'
 import { SceneView, buildPackets } from '../iso/Scene'
 import { useClock, PACKET_COLORS } from '../iso/Packets'
-import { lessons } from '../content'
+import { courseOf, lessons } from '../content'
 import { useProgress } from '../store/progress'
 import { MetricsBar } from './Metrics'
 import { StepMenu } from './StepMenu'
 import { GlossaryButton } from './GlossaryPanel'
 import { Rich } from './Rich'
+import { Terminal } from './Terminal'
 import { Quiz } from '../exercises/Quiz'
 import { CheatSheet } from '../exercises/CheatSheet'
 import { PracticeSheet } from '../exercises/PracticeSheet'
@@ -96,7 +97,8 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
 
   const last = index === lesson.steps.length - 1
   const isScene = !step.sandbox && !step.cheatsheet && !step.practice
-  const nextLesson = lessons[lessons.findIndex((l) => l.id === lesson.id) + 1]
+  const course = courseOf(lesson.id)!
+  const nextLesson = course.lessons[course.lessons.findIndex((l) => l.id === lesson.id) + 1]
 
   // le schéma occupe ce que le texte et la barre du haut laissent libre
   const mobile = useIsMobile()
@@ -146,7 +148,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
                 </button>
               </>
             )}
-            {step.sandbox && <NavButtons index={index} last={last} next={nextLesson} go={go} compact />}
+            {step.sandbox && <NavButtons index={index} last={last} next={nextLesson} home={`/${course.id}`} go={go} compact />}
           </div>
         </div>
       </div>
@@ -164,7 +166,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
       )}
       {step.cheatsheet && (
         <div className="absolute inset-0 pt-20 print:static print:pt-0">
-          <CheatSheet sheet={step.cheatsheet} />
+          <CheatSheet sheet={step.cheatsheet} sources={lesson.sources} />
         </div>
       )}
 
@@ -201,6 +203,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
                         </p>
                       ))}
                     </div>
+                    {step.terminal && <Terminal lines={step.terminal} />}
                     {step.quiz && (
                       <div className="mt-3">
                         <Quiz quiz={step.quiz} storeKey={`${lesson.id}:${index}`} />
@@ -213,7 +216,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
               <div />
             )}
             <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-2">
-              <NavButtons index={index} last={last} next={nextLesson} go={go} />
+              <NavButtons index={index} last={last} next={nextLesson} home={`/${course.id}`} go={go} />
               {isScene && (
                 <div className="hidden items-center gap-2 lg:flex">
                   <Legend step={step} />
@@ -258,7 +261,7 @@ function StepProgress({ steps, current, seen, onSelect }: { steps: Step[]; curre
   )
 }
 
-function NavButtons({ index, last, next, go, compact }: { index: number; last: boolean; next?: Lesson; go: (i: number) => void; compact?: boolean }) {
+function NavButtons({ index, last, next, home, go, compact }: { index: number; last: boolean; next?: Lesson; home: string; go: (i: number) => void; compact?: boolean }) {
   const navigate = useNavigate()
   return (
     <div className="flex items-center gap-2">
@@ -266,7 +269,7 @@ function NavButtons({ index, last, next, go, compact }: { index: number; last: b
         <ArrowLeft size={15} />
       </button>
       {last ? (
-        <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => navigate(next ? `/lecon/${next.id}/1` : '/')} title={next?.title} aria-label={next ? `Leçon suivante : ${next.title}` : 'Terminer'}>
+        <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => navigate(next ? `/lecon/${next.id}/1` : home)} title={next?.title} aria-label={next ? `Leçon suivante : ${next.title}` : 'Terminer'}>
           <span className={compact ? 'max-sm:hidden' : ''}>{next ? 'Leçon suivante' : 'Terminer'}</span> {next ? <ArrowRight size={15} /> : <Check size={15} />}
         </button>
       ) : (

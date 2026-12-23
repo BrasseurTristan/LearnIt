@@ -260,12 +260,12 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center bg-paper/50 p-4 backdrop-blur-[2px]"
+              className="absolute inset-0 flex overflow-y-auto bg-paper/50 p-2 backdrop-blur-[2px] sm:p-4"
             >
               <motion.div
                 initial={{ y: 20, scale: 0.97 }}
                 animate={{ y: 0, scale: 1 }}
-                className="max-w-lg rounded-xl border border-line bg-card p-6 shadow-[0_12px_40px_rgba(0,0,0,0.08)]"
+                className="m-auto max-w-lg rounded-xl border border-line bg-card p-4 sm:p-6 shadow-[0_12px_40px_rgba(0,0,0,0.08)]"
               >
                 <div className="eyebrow mb-3">La situation</div>
                 <div className="prose-lesson text-[0.95rem] text-muted">
@@ -290,7 +290,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
           <div className="eyebrow mb-1 flex items-center gap-1.5">
             <Target size={12} /> Objectif
           </div>
-          <div className="text-sm font-medium">{scenario.goal}</div>
+          <div className="text-sm font-medium"><Rich text={scenario.goal} /></div>
         </div>
         <div className="panel p-4">
           {phase === 'build' || phase === 'brief' ? (
@@ -312,7 +312,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
               {hint >= 0 && (
                 <ul className="mt-1 space-y-1 text-xs text-muted">
                   {scenario.hints.slice(0, hint + 1).map((h, i) => (
-                    <li key={i}>— {h}</li>
+                    <li key={i}>— <Rich text={h} /></li>
                   ))}
                 </ul>
               )}
@@ -366,7 +366,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
 
         {scenario.settings.map((s) => (
           <div key={s.id} className="panel p-4">
-            <div className="eyebrow mb-2">{s.label}</div>
+            <div className="eyebrow mb-2"><Rich text={s.label} /></div>
             <div className="flex flex-col gap-1.5">
               {s.options.map((o) => {
                 const on = config.settings[s.id] === o.value
@@ -379,8 +379,8 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
                       on ? 'border-ink bg-card' : 'border-line hover:border-muted disabled:opacity-50'
                     }`}
                   >
-                    <div className="text-sm font-medium">{o.label}</div>
-                    {o.hint && <div className="text-xs text-muted">{o.hint}</div>}
+                    <div className="text-sm font-medium"><Rich text={o.label} /></div>
+                    {o.hint && <div className="prose-lesson text-xs text-muted"><Rich text={o.hint} /></div>}
                   </button>
                 )
               })}
@@ -447,13 +447,13 @@ function Verdict({ result, done, onRetry }: { result: SimResult; done: boolean; 
               {c.ok ? <Check size={13} strokeWidth={3} /> : <X size={13} strokeWidth={3} />}
             </span>
             <span>
-              <span className="font-medium">{c.label}</span>
-              <span className="block font-mono text-xs text-muted">{c.detail}</span>
+              <span className="font-medium"><Rich text={c.label} /></span>
+              <span className="block font-mono text-xs text-muted"><Rich text={c.detail} /></span>
             </span>
           </li>
         ))}
       </ul>
-      <p className="border-l-2 border-line pl-3 text-sm leading-relaxed text-muted">{result.insight}</p>
+      <p className="prose-lesson border-l-2 border-line pl-3 text-sm leading-relaxed text-muted"><Rich text={result.insight} /></p>
       <button className="btn w-full justify-center" onClick={onRetry}>
         <RotateCcw size={15} /> {result.pass ? 'Essayer autre chose' : 'Modifier et réessayer'}
       </button>

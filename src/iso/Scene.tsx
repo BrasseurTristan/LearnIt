@@ -208,7 +208,7 @@ export function SceneView({
         <PacketLayer items={packets} t={t} />
         <AnimatePresence>
           {sortedNodes.map((n) => (
-            <motion.g key={n.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.g key={n.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ pointerEvents: 'none' }}>
               <NodeView node={n} state={states[n.id]} dimmed={dim(n.id) && !states[n.id]?.badge} layer="overlay" layout={layout.nodes.get(n.id)} />
             </motion.g>
           ))}

@@ -42,6 +42,19 @@ export interface Practice {
   more?: string[]
 }
 
+/** Commande tapée dans un terminal, avec sa sortie réelle (capturée, éventuellement raccourcie par « … »). */
+export interface TerminalLine {
+  cmd: string
+  out?: string
+  /** Invite `#` au lieu de `$`. */
+  root?: boolean
+}
+
+export interface Source {
+  title: string
+  url: string
+}
+
 export interface Step {
   /** Libellé court dans la frise. */
   short: string
@@ -49,6 +62,8 @@ export interface Step {
   badge?: 'PROBLÈME' | 'ASTUCE' | 'CONCEPT' | 'À RETENIR' | 'EXERCICE' | 'QUIZ' | 'PRATIQUE'
   /** Paragraphes ; **gras** et `code` sont reconnus. */
   body: string[]
+  /** Extrait de terminal affiché sous le texte. */
+  terminal?: TerminalLine[]
   show?: string[]
   states?: Record<string, NodeState>
   focus?: string[]
@@ -74,6 +89,8 @@ export interface Lesson {
   scene: Scene
   objectives: { text: string; atStep: number }[]
   steps: Step[]
+  /** Documents sur lesquels la leçon s’appuie, affichés sous la fiche. */
+  sources?: Source[]
 }
 
 export interface LessonStub {

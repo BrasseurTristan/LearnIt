@@ -2,34 +2,37 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, Check, RotateCcw } from 'lucide-react'
-import { chapters, lessons } from '../content'
+import type { Course } from '../content'
 import { SceneView, buildPackets } from '../iso/Scene'
 import { useClock } from '../iso/Packets'
 import type { Lesson, LessonStub } from '../lesson/types'
+import { Rich } from '../lesson/Rich'
 import { useProgress } from '../store/progress'
 
 const LEVEL: Record<string, string> = { Débutant: 'Débutant', Intermédiaire: 'Intermédiaire', Avancé: 'Avancé' }
 
-export function Home() {
+export function Home({ course }: { course: Course }) {
+  const { chapters, lessons } = course
   const seen = useProgress((s) => s.seen)
   const wins = useProgress((s) => s.wins)
   const reset = useProgress((s) => s.reset)
   const totalSteps = lessons.reduce((a, l) => a + l.steps.length, 0)
   const seenSteps = lessons.reduce((a, l) => a + (seen[l.id]?.length ?? 0), 0)
   const next = lessons.find((l) => (seen[l.id]?.length ?? 0) < l.steps.length) ?? lessons[0]
-  const winCount = Object.keys(wins).length
+  const sandboxIds = lessons.flatMap((l) => l.steps.flatMap((s) => (s.sandbox ? [s.sandbox.id] : [])))
+  const winCount = sandboxIds.filter((id) => wins[id]).length
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-10 md:px-8">
       <section className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]">
         <div>
-          <div className="eyebrow mb-4">Réseau & homelab</div>
+          <div className="eyebrow mb-4">{course.eyebrow}</div>
           <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight md:text-[2.75rem]">
-            Comprendre comment un paquet trouve son chemin,
-            <span className="text-muted"> puis bâtir un réseau qui tient chez soi.</span>
+            {course.headline[0]}
+            <span className="text-muted"> {course.headline[1]}</span>
           </h1>
           <p className="mt-5 max-w-md text-muted">
-            Des schémas animés pas à pas, des quiz, et des défis où tu câbles, découpes et protèges ton propre réseau.
+            {course.intro}
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-4">
             <Link
@@ -45,7 +48,8 @@ export function Home() {
               <button
                 className="inline-flex items-center gap-1.5 font-mono text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
                 onClick={() => {
-                  if (window.confirm('Effacer toute ta progression (étapes vues, réponses aux quiz et défis réussis) ? C’est définitif.')) reset()
+                  if (window.confirm('Effacer ta progression dans cette formation (étapes vues, réponses aux quiz et défis réussis) ? C’est définitif.'))
+                    reset(lessons.map((l) => l.id), sandboxIds)
                 }}
               >
                 <RotateCcw size={12} /> Tout recommencer
@@ -53,7 +57,7 @@ export function Home() {
             )}
           </div>
         </div>
-        <HeroScene />
+        <HeroScene lesson={lessons[0]} />
       </section>
 
       <div className="mt-20 space-y-14">
@@ -85,8 +89,7 @@ export function Home() {
   )
 }
 
-function HeroScene() {
-  const lesson = lessons[0]
+function HeroScene({ lesson }: { lesson: Lesson }) {
   const step = lesson.steps.find((s) => s.short === 'Internet') ?? lesson.steps.find((s) => s.packets?.length) ?? lesson.steps[0]
   const packets = useMemo(() => buildPackets(lesson.scene, step.packets ?? [], 'hero'), [lesson, step])
   const loop = packets.reduce((m, p) => Math.max(m, p.start + p.dur), 0) + 1.2
@@ -134,7 +137,7 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
           )}
         </div>
         <h3 className="font-semibold">{lesson.title}</h3>
-        <p className="mt-1 text-sm text-muted">{lesson.summary}</p>
+        <p className="mt-1 text-sm text-muted"><Rich text={lesson.summary} /></p>
         <div className="mt-auto flex items-center gap-3 pt-4">
           <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-line">
             <motion.div className="h-full bg-ink" initial={{ width: 0 }} animate={{ width: `${pct * 100}%` }} />

@@ -1,0 +1,298 @@
+import { Container, Cpu, FileText, FolderOpen, KeyRound, Settings, User } from 'lucide-react'
+import type { Lesson } from '../../lesson/types'
+import { sharedFolder } from './sims/sharedFolder'
+
+const people = ['alice', 'bob', 'kernel', 'e-alice-k', 'e-bob-k']
+const media = ['media', 'film', 'e-k-media', 'e-media-film']
+const pass = ['alice', 'prog', 'kernel', 'shadow', 'e-alice-prog', 'e-prog-k', 'e-k-shadow']
+const box = ['ct', 'kernel', 'cfg', 'e-ct-k', 'e-k-cfg']
+
+export const linuxAdvancedRights: Lesson = {
+  id: 'linux-droits-avances',
+  chapter: 'Linux en profondeur',
+  chapterIndex: 6,
+  title: 'umask, setgid, sticky bit, ACL et UID décalés',
+  summary: 'Partager un dossier à plusieurs, comprendre le `s` et le `t` de `ls -l`, et donner à un conteneur l’accès à un dossier de l’hôte.',
+  minutes: 24,
+  level: 'Intermédiaire',
+  scene: {
+    nodes: [
+      { id: 'alice', shape: 'block', at: [-7, -5], color: 'mint', icon: User, title: 'Alice', subtitle: 'UID 1000', size: 0.9, height: 0.8 },
+      { id: 'bob', shape: 'block', at: [-7, 0], color: 'mint', icon: User, title: 'Bob', subtitle: 'UID 1001', size: 0.9, height: 0.8 },
+      { id: 'ct', shape: 'block', at: [-7, 5], color: 'mint', icon: Container, title: 'Conteneur', subtitle: 'non privilégié', size: 1, height: 0.9 },
+      { id: 'prog', shape: 'block', at: [-1, -5], color: 'lilac', icon: Settings, title: 'passwd', subtitle: 'commande', size: 0.9, height: 0.7 },
+      { id: 'kernel', shape: 'block', at: [-1, 0], color: 'amber', icon: Cpu, title: 'Noyau', size: 1.2, height: 1.2 },
+      { id: 'shadow', shape: 'block', at: [5, -5], color: 'rose', icon: KeyRound, title: '/etc/shadow', subtitle: 'à root', size: 0.95, height: 0.6 },
+      { id: 'media', shape: 'block', at: [5, 0], color: 'sky', icon: FolderOpen, title: '/srv/media', subtitle: 'root:media', size: 1, height: 0.7 },
+      { id: 'film', shape: 'block', at: [10.5, 0], color: 'lilac', icon: FileText, title: 'film.txt', subtitle: 'alice:media', size: 0.9, height: 0.6 },
+      { id: 'cfg', shape: 'block', at: [5, 5], color: 'sky', icon: FolderOpen, title: '/srv/config', subtitle: 'dossier de l’hôte', size: 1, height: 0.7 },
+    ],
+    edges: [
+      { id: 'e-alice-k', from: 'alice', to: 'kernel', via: [[-4, -5], [-4, 0]] },
+      { id: 'e-bob-k', from: 'bob', to: 'kernel' },
+      { id: 'e-ct-k', from: 'ct', to: 'kernel', via: [[-1, 5]] },
+      { id: 'e-alice-prog', from: 'alice', to: 'prog' },
+      { id: 'e-prog-k', from: 'prog', to: 'kernel' },
+      { id: 'e-k-shadow', from: 'kernel', to: 'shadow', via: [[2, 0], [2, -5]] },
+      { id: 'e-k-media', from: 'kernel', to: 'media' },
+      { id: 'e-media-film', from: 'media', to: 'film' },
+      { id: 'e-k-cfg', from: 'kernel', to: 'cfg', via: [[2, 0], [2, 5]] },
+    ],
+    labels: [],
+  },
+  objectives: [
+    { text: 'Prévoir les droits d’un fichier neuf avec le umask', atStep: 0 },
+    { text: 'Reconnaître setuid, setgid et sticky bit dans `ls -l`', atStep: 3 },
+    { text: 'Partager un dossier entre plusieurs comptes', atStep: 2 },
+    { text: 'Donner un droit à une seule personne avec une ACL', atStep: 4 },
+    { text: 'Calculer l’UID d’un conteneur vu de l’hôte', atStep: 7 },
+  ],
+  steps: [
+    {
+      short: 'umask',
+      title: 'umask : les droits retirés à la naissance',
+      badge: 'CONCEPT',
+      body: [
+        'Un programme demande en général 666 pour un fichier neuf et 777 pour un dossier. Le **umask** (masque de création) retire des droits à cette demande.',
+        '666 moins le `w` des autres (002) : 664. Sur Debian 13, un compte humain a 0002 et `root` 0022. Le réglage de `umask` vaut pour le shell en cours.',
+      ],
+      terminal: [
+        { cmd: 'umask', out: '0002' },
+        { cmd: 'touch a.txt && ls -l a.txt', out: '-rw-rw-r-- 1 alice alice 0 Dec 23 10:55 a.txt' },
+        { cmd: 'umask 027; touch b.txt && ls -l b.txt', out: '-rw-r----- 1 alice alice 0 Dec 23 10:55 b.txt' },
+      ],
+      show: ['alice', 'kernel', 'e-alice-k', ...media],
+      focus: ['alice', 'kernel', 'film'],
+      states: { film: { title: 'b.txt', subtitle: '640' }, media: { title: 'dossier' }, kernel: { badge: '666 sans 027' } },
+      packets: [{ path: ['alice', 'kernel', 'media', 'film'], kind: 'req', delay: 0, dur: 2.6 }],
+    },
+    {
+      short: 'setuid',
+      title: 'setuid : un programme qui prend l’identité de son propriétaire',
+      badge: 'CONCEPT',
+      body: [
+        'Alice change son mot de passe : `passwd` doit donc écrire dans `/etc/shadow`, réservé à `root`. Le `s` à la place du `x` est le **setuid** (exécuter comme le propriétaire). Le programme appartient à `root` : il tourne avec l’UID 0.',
+        'Une faille dans un tel programme donne `root`. N’en ajoute jamais toi-même.',
+      ],
+      terminal: [
+        { cmd: 'ls -l /usr/bin/passwd', out: '-rwsr-xr-x 1 root root 141848 Dec 15 16:18 /usr/bin/passwd' },
+        { cmd: 'ps -C passwd -o ruser,euser,cmd', out: 'RUSER    EUSER    CMD\nalice    root     passwd' },
+      ],
+      show: pass,
+      states: { prog: { badge: 'UID 0', status: 'warn' } },
+      packets: [
+        { path: ['alice', 'prog'], kind: 'req', delay: 0, dur: 1.1 },
+        { path: ['prog', 'kernel', 'shadow'], kind: 'hs', delay: 1.1, dur: 2 },
+      ],
+      loop: 4.2,
+    },
+    {
+      short: 'setgid',
+      title: 'setgid sur un dossier : tout reste au groupe',
+      badge: 'ASTUCE',
+      body: [
+        'Un fichier neuf prend ton groupe principal, ici `alice`. Dans un dossier partagé, Bob ne pourrait pas le modifier.',
+        'Le **setgid** (hériter du groupe) règle ça : ce qui est créé dans le dossier prend le groupe **du dossier**. Il se pose avec un 2 devant le mode : `chmod 2770`. Avec un umask de 002, le groupe garde aussi `w`.',
+      ],
+      terminal: [
+        { cmd: 'ls -ld /srv/media', out: 'drwxrws--- 2 root media 4096 Dec 23 10:57 /srv/media' },
+        { cmd: 'touch /srv/media/film.txt; ls -l /srv/media/film.txt', out: '-rw-rw-r-- 1 alice media 0 Dec 23 10:57 /srv/media/film.txt' },
+      ],
+      show: [...people, ...media],
+      states: { media: { badge: '2770' }, film: { badge: 'groupe media', status: 'ok' } },
+      packets: [
+        { path: ['alice', 'kernel', 'media', 'film'], kind: 'req', delay: 0, dur: 2.2 },
+        { path: ['bob', 'kernel', 'media', 'film'], kind: 'hit', delay: 2.4, dur: 2.2 },
+      ],
+      loop: 5.2,
+    },
+    {
+      short: 'Sticky bit',
+      title: 'Le t de /tmp : chacun n’efface que ses fichiers',
+      badge: 'CONCEPT',
+      body: [
+        'Tout le monde peut écrire dans `/tmp`. Sans précaution, tout le monde pourrait donc y effacer les fichiers des autres.',
+        'Le **sticky bit** (suppression réservée) l’empêche : seul le propriétaire du fichier, celui du dossier ou `root` peut effacer ou renommer. C’est le `t` final, ou le 1 devant : 1777.',
+      ],
+      terminal: [
+        { cmd: 'ls -ld /tmp', out: 'drwxrwxrwt 8 root root 180 Dec 23 10:55 /tmp' },
+        { cmd: 'rm -f /tmp/alice.txt    # tapé par bob', out: "rm: cannot remove '/tmp/alice.txt': Operation not permitted" },
+      ],
+      show: [...people, ...media],
+      focus: ['bob', 'kernel', 'media', 'film', 'e-bob-k', 'e-k-media'],
+      states: { media: { title: '/tmp', subtitle: 'root:root', badge: '1777' }, film: { title: 'alice.txt', subtitle: 'alice:alice', badge: 'protégé', status: 'ok' } },
+      packets: [{ path: ['bob', 'kernel', 'media', 'kernel', 'bob'], kind: 'req', returnKind: 'err', delay: 0, dur: 3 }],
+    },
+    {
+      short: 'ACL',
+      title: 'ACL : un droit pour une seule personne',
+      badge: 'CONCEPT',
+      body: [
+        'Trois trios ne suffisent pas toujours. Une **ACL** (liste de contrôle d’accès) ajoute des lignes : ici, Carol lit ce fichier, sans être du groupe.',
+        '`ls -l` le signale par un `+` après les droits, et `getfacl` montre le détail. Carol doit aussi pouvoir traverser le dossier, qui est à `root` : `sudo setfacl -m u:carol:x /srv/media`.',
+      ],
+      terminal: [
+        { cmd: 'chmod 640 film.txt' },
+        { cmd: 'setfacl -m u:carol:r film.txt; ls -l film.txt', out: '-rw-r-----+ 1 alice media 0 Dec 23 10:55 film.txt' },
+        { cmd: 'getfacl film.txt', out: '# file: film.txt\n# owner: alice\n# group: media\nuser::rw-\nuser:carol:r--\n…' },
+      ],
+      show: [...people, ...media],
+      focus: ['bob', 'kernel', 'media', 'film', 'e-bob-k', 'e-k-media', 'e-media-film'],
+      states: { bob: { title: 'Carol', subtitle: 'hors du groupe' }, film: { badge: '+ carol : r', status: 'ok' } },
+      packets: [{ path: ['bob', 'kernel', 'media', 'film', 'media', 'kernel', 'bob'], kind: 'req', returnKind: 'res', delay: 0, dur: 3.6 }],
+    },
+    {
+      short: 'Masque',
+      title: 'Deux surprises avec les ACL',
+      badge: 'PROBLÈME',
+      body: [
+        '**Le masque.** Avec une ACL, le trio du milieu affiche un plafond commun au groupe et aux personnes ajoutées. Un `chmod g=` coupe donc aussi Carol. `getfacl` l’écrit : `#effective:---`.',
+        '**L’héritage.** Une ACL ne passe pas aux nouveaux fichiers. Pour cela, pose une ACL par défaut sur le dossier : `sudo setfacl -m d:u:carol:rX /srv/media`. Le umask n’y joue plus.',
+        'Commence par un groupe et le setgid. Garde les ACL pour l’exception.',
+      ],
+      show: [...people, ...media],
+      focus: ['bob', 'film', 'media'],
+      states: { bob: { title: 'Carol', subtitle: 'hors du groupe' }, film: { badge: 'masque ---', status: 'warn' } },
+      packets: [{ path: ['bob', 'kernel', 'media', 'kernel', 'bob'], kind: 'req', returnKind: 'err', delay: 0, dur: 3 }],
+    },
+    {
+      short: 'Capabilities',
+      title: 'Capabilities : root en morceaux',
+      badge: 'CONCEPT',
+      body: [
+        'Linux découpe le pouvoir de `root` en **capabilities** (privilèges séparés). Un service peut ainsi ne recevoir que ce qu’il lui faut.',
+        'Exemple sous Debian : `systemd-timesyncd`, qui met la machine à l’heure. Il tourne sous un compte système, avec un seul privilège : régler l’horloge. Un autre, `CAP_NET_BIND_SERVICE`, permet d’écouter sous le port 1024.',
+      ],
+      terminal: [
+        {
+          cmd: "systemctl cat systemd-timesyncd | grep -E '^(User|AmbientCap)'",
+          out: 'AmbientCapabilities=CAP_SYS_TIME\nUser=systemd-timesync',
+        },
+      ],
+      show: ['prog', 'kernel', 'e-prog-k'],
+      states: { prog: { title: 'timesyncd', subtitle: 'service', badge: 'CAP_SYS_TIME' } },
+      packets: [{ path: ['prog', 'kernel'], kind: 'req', delay: 0, dur: 1.4 }],
+    },
+    {
+      short: 'UID décalés',
+      title: 'Conteneur non privilégié : le root qui n’en est pas un',
+      badge: 'CONCEPT',
+      body: [
+        'Par défaut, un conteneur Proxmox est **unprivileged** (non privilégié). Le noyau y décale les numéros : 0 devient 100000 sur l’hôte, 1 devient 100001, et ainsi de suite.',
+        'Un `root` qui s’échappe n’est plus que l’UID 100000, sans pouvoir. Le même décalage, recréé sur notre banc : « à partir de 0, vers 100000, sur 65536 numéros ».',
+      ],
+      terminal: [{ cmd: 'cat /proc/self/uid_map', out: '         0     100000      65536', root: true }],
+      show: box,
+      focus: ['ct', 'kernel', 'e-ct-k'],
+      labels: [{ id: 'map', node: 'kernel', text: '0 → 100000 · 1000 → 101000', tone: 'code', dy: -100 }],
+      packets: [{ path: ['ct', 'kernel', 'cfg'], kind: 'req', delay: 0, dur: 2.6 }],
+    },
+    {
+      short: 'Dossier partagé',
+      title: 'Le dossier de l’hôte appartient à « nobody »',
+      badge: 'PROBLÈME',
+      body: [
+        'Tu donnes `/srv/config` au conteneur. Vu de dedans, il appartient à `nobody` : le propriétaire, 1000 sur l’hôte, n’a pas d’équivalent dans la plage. Écriture refusée.',
+        'Le remède se passe sur l’hôte. Le service a l’UID 1000 dans le conteneur ? Donne le dossier à 100000 + 1000.',
+      ],
+      terminal: [
+        { cmd: 'ls -ld /srv/config    # dans le conteneur', out: 'drwxr-xr-x 2 nobody nogroup 4096 Dec 23 10:55 /srv/config', root: true },
+        { cmd: 'chown 101000:101000 /srv/config    # sur l’hôte', root: true },
+      ],
+      show: box,
+      states: { cfg: { badge: 'chown 101000', status: 'ok' }, ct: { subtitle: 'service UID 1000' } },
+      labels: [{ id: 'calc', node: 'kernel', text: '100000 + 1000 = 101000', tone: 'code', dy: -100 }],
+      packets: [{ path: ['ct', 'kernel', 'cfg', 'kernel', 'ct'], kind: 'req', returnKind: 'res', delay: 0, dur: 3.6 }],
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi : le conteneur n’écrit pas',
+      badge: 'QUIZ',
+      body: ['Un service tourne avec l’UID 110 dans un conteneur non privilégié de Proxmox, au décalage habituel.'],
+      show: box,
+      quiz: {
+        question: 'Il doit écrire dans un dossier de l’hôte, qui lui est monté. Quel réglage lui donne ce droit, sans l’ouvrir aux autres comptes ?',
+        choices: [
+          '`chmod 777` sur le dossier, puisque les numéros ne correspondent pas',
+          '`chown 100110` sur le dossier, lancé depuis l’hôte par `root`',
+          '`chown 110` sur le dossier, pour garder le même numéro partout',
+          '`chmod u+s` sur le programme du service, à l’intérieur du conteneur',
+        ],
+        answer: 1,
+        explanation:
+          'L’UID 110 du conteneur devient 100000 + 110 = 100110 pour l’hôte, et c’est ce numéro que le noyau compare. `chown 110` vise un compte de l’hôte, sans rapport avec le service. 777 marcherait, mais pour tout le monde.',
+      },
+    },
+    {
+      short: 'Exercice',
+      title: 'À toi de jouer : un dossier à plusieurs',
+      badge: 'EXERCICE',
+      body: [],
+      sandbox: sharedFolder,
+    },
+    {
+      short: 'Pratique',
+      title: 'Poser un setgid et une ACL',
+      badge: 'PRATIQUE',
+      body: [],
+      practice: {
+        goal: 'Créer un dossier partagé de test, voir le groupe s’hériter, puis ajouter un droit à un seul compte.',
+        needs: ['une VM ou un conteneur Debian de test', 'un compte qui peut utiliser `sudo`'],
+        minutes: 12,
+        steps: [
+          { text: 'Ton umask :', code: 'umask' },
+          { text: 'Essaie un umask plus strict. Les parenthèses le limitent à cette ligne :', code: '(umask 027; touch ~/essai-umask); ls -l ~/essai-umask; rm ~/essai-umask' },
+          { text: 'Les programmes setuid de `/usr/bin` :', code: 'find /usr/bin -perm -4000' },
+          { text: 'Installe les outils d’ACL :', code: 'sudo apt install acl' },
+          { text: 'Crée un groupe :', code: 'sudo addgroup partage' },
+          { text: 'Crée un dossier d’essai :', code: 'sudo mkdir /srv/essai' },
+          { text: 'Donne-le au groupe, avec le setgid :', code: 'sudo chgrp partage /srv/essai && sudo chmod 2775 /srv/essai' },
+          { text: 'Crée un fichier dedans et regarde son groupe :', code: 'sudo touch /srv/essai/a && ls -l /srv/essai' },
+          { text: 'Ajoute un droit de lecture à un seul compte :', code: 'sudo setfacl -m u:nobody:r /srv/essai/a' },
+          { text: 'Cherche le `+`, puis la ligne ajoutée :', code: 'ls -l /srv/essai/a && getfacl /srv/essai/a' },
+          { text: 'Compare le `s` et le `t` :', code: 'ls -ld /srv/essai /tmp' },
+          { text: 'Range. `rm -r` efface tout le dossier : relis bien le chemin.', code: 'sudo rm -r /srv/essai && sudo delgroup partage' },
+          { text: 'Lance ceci sur l’hôte, puis dans un conteneur :', code: 'cat /proc/self/uid_map' },
+        ],
+        check: [
+          'Étape 2 : `-rw-r-----`.',
+          'Étape 3 : une courte liste, dont `passwd`, `su` et `sudo`.',
+          'Étape 8 : `root partage`, alors que `root` a créé le fichier.',
+          'Étape 10 : un `+` après les droits, et la ligne `user:nobody:r--`.',
+          'Étape 13 : `0 0 4294967295` sans décalage, `0 100000 65536` dans un conteneur Proxmox non privilégié.',
+        ],
+        more: ['Refais l’étape 8 après `sudo chmod g-s /srv/essai` : quel groupe reçoit le nouveau fichier ?'],
+      },
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche à retenir',
+      badge: 'À RETENIR',
+      body: ['L’essentiel de cette leçon, à garder sous le coude.'],
+      cheatsheet: {
+        title: 'Droits avancés',
+        sections: [
+          { heading: 'À la création', items: ['**umask** : les droits retirés aux fichiers neufs.', '0002 : le groupe écrit. 0022 : il lit. 0077 : rien que toi.', 'ACL par défaut sur le dossier : le umask ne joue plus.'] },
+          { heading: 'Le chiffre de devant', items: ['4, **setuid** : le programme prend l’UID de son propriétaire.', '2, **setgid** sur un dossier : les fichiers héritent du groupe.', '1, **sticky bit** : chacun n’efface que les siens.'] },
+          { heading: 'ACL', items: ['`setfacl -m u:carol:r f` : ajouter. `setfacl -b f` : tout retirer.', '`getfacl f` : lire. `ls -l` montre un `+`.', '`chmod g=` coupe aussi les personnes ajoutées.'] },
+          { heading: 'Conteneur non privilégié', items: ['UID sur l’hôte = 100000 + UID dans le conteneur.', '`nobody` vu de dedans : numéro hors de la plage.', 'Le remède : `chown` sur l’hôte, pas 777.'] },
+        ],
+        questions: [
+          { q: 'Que faut-il pour que deux comptes modifient les mêmes fichiers ?', a: 'Un groupe commun, un dossier à ce groupe en 2770, et un umask de 0002 pour que les fichiers neufs soient modifiables par le groupe.' },
+          { q: 'Pourquoi `passwd` a-t-il besoin du setuid ?', a: 'Pour écrire dans `/etc/shadow`, réservé à `root`, alors que c’est toi qui le lances. Il ne laisse un compte ordinaire changer que son propre mot de passe.' },
+          { q: 'Que risque l’hôte si le `root` d’un conteneur non privilégié s’échappe ?', a: 'Il se retrouve avec l’UID 100000, un compte sans pouvoir particulier. Dans un conteneur privilégié, il n’y a pas ce décalage.' },
+        ],
+      },
+    },
+  ],
+  sources: [
+    { title: 'Manuel de l’administrateur Debian : gérer les droits', url: 'https://www.debian.org/doc/manuals/debian-handbook/sect.rights-management.en.html' },
+    { title: 'pam_umask(8) : le umask à la connexion', url: 'https://manpages.debian.org/trixie/pam_umask.8' },
+    { title: 'inode(7) : setuid, setgid et sticky bit', url: 'https://man7.org/linux/man-pages/man7/inode.7.html' },
+    { title: 'acl(5) : masque et ACL par défaut', url: 'https://manpages.debian.org/trixie/acl.5' },
+    { title: 'capabilities(7) : les privilèges de root', url: 'https://man7.org/linux/man-pages/man7/capabilities.7.html' },
+    { title: 'user_namespaces(7) : la table des UID', url: 'https://man7.org/linux/man-pages/man7/user_namespaces.7.html' },
+    { title: 'Proxmox VE : conteneurs non privilégiés', url: 'https://pve.proxmox.com/wiki/Unprivileged_LXC_containers' },
+    { title: 'Proxmox VE : les conteneurs Linux', url: 'https://pve.proxmox.com/wiki/Linux_Container' },
+  ],
+}

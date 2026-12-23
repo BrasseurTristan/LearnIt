@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { HashRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Moon, Sun } from 'lucide-react'
 import { Home } from './Home'
+import { CourseMenu } from './CourseMenu'
 import { LessonPlayer } from '../lesson/LessonPlayer'
 import { useProgress } from '../store/progress'
-import { lessons } from '../content'
+import { courseOf, courses, lessons } from '../content'
 
 export function App() {
   const dark = useProgress((s) => s.dark)
@@ -17,14 +18,24 @@ export function App() {
         <Header />
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain print:overflow-visible">
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<LastCourse />} />
+            {courses.map((c) => (
+              <Route key={c.id} path={`/${c.id}`} element={<Home key={c.id} course={c} />} />
+            ))}
             <Route path="/lecon/:id/:step" element={<LessonPlayer />} />
             <Route path="/lecon/:id" element={<LessonPlayer />} />
+            <Route path="*" element={<LastCourse />} />
           </Routes>
         </main>
       </div>
     </HashRouter>
   )
+}
+
+/** L’adresse racine rouvre la dernière formation suivie. */
+function LastCourse() {
+  const id = useProgress((s) => s.course)
+  return <Navigate to={`/${courses.some((c) => c.id === id) ? id : courses[0].id}`} replace />
 }
 
 export function Logo({ size = 20 }: { size?: number }) {
@@ -44,15 +55,23 @@ function Header() {
   const toggle = useProgress((s) => s.toggleDark)
   const lessonId = pathname.match(/^\/lecon\/([^/]+)/)?.[1]
   const lesson = lessons.find((l) => l.id === lessonId)
+  const saved = useProgress((s) => s.course)
+  const setCourse = useProgress((s) => s.setCourse)
+  const here = courseOf(lessonId) ?? courses.find((c) => pathname === `/${c.id}`)
+  const course = here ?? courses.find((c) => c.id === saved) ?? courses[0]
+  useEffect(() => {
+    if (here) setCourse(here.id)
+  }, [here, setCourse])
   return (
-    <header className="no-print flex h-12 shrink-0 items-center justify-between border-b border-line bg-paper px-4 md:px-5">
+    <header className="no-print flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-paper px-4 md:px-5">
       <div className="flex min-w-0 items-center gap-2.5 text-sm">
-        <Link to="/" className="flex items-center gap-2 font-semibold">
+        <Link to={`/${course.id}`} className="flex items-center gap-2 font-semibold">
           <span className="text-ok">
             <Logo />
           </span>
-          Topologie
+          <span className={lesson ? 'max-sm:hidden' : ''}>Topologie</span>
         </Link>
+        <CourseMenu current={course} />
         {lesson && (
           <>
             <span className="text-line">/</span>
@@ -60,7 +79,7 @@ function Header() {
           </>
         )}
       </div>
-      <button className="btn btn-icon !h-8 !w-8" onClick={toggle} aria-label="Changer de thème">
+      <button className="btn btn-icon !h-8 !w-8 shrink-0" onClick={toggle} aria-label="Changer de thème">
         {dark ? <Sun size={14} /> : <Moon size={14} />}
       </button>
     </header>

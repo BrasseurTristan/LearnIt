@@ -1,0 +1,255 @@
+import { Cog, FileCheck, FilePen, FileText, ScrollText, ShieldCheck, View } from 'lucide-react'
+import type { Lesson } from '../../lesson/types'
+import { safeEdit } from './sims/safeEdit'
+
+const editing = ['pc', 'nano', 'file', 'e-pc-nano', 'e-nano-file']
+const reading = ['pc', 'tail', 'log', 'svc', 'e-pc-tail', 'e-tail-log', 'e-svc-log']
+
+export const linuxEdit: Lesson = {
+  id: 'linux-editer',
+  chapter: 'Premiers pas',
+  chapterIndex: 1,
+  title: 'Lire et modifier un fichier avec nano',
+  summary: 'Afficher un fichier, suivre un journal en direct, puis modifier une configuration avec une copie, une vérification et un retour possible.',
+  minutes: 24,
+  level: 'Débutant',
+  scene: {
+    nodes: [
+      { id: 'pc', shape: 'laptop', at: [-10, 0] },
+      { id: 'nano', shape: 'block', at: [-4.5, 0], color: 'mint', icon: FilePen, title: 'nano', subtitle: 'éditeur', size: 1, height: 0.9 },
+      { id: 'file', shape: 'block', at: [1.5, 0], color: 'sky', icon: FileText, title: 'sshd_config', subtitle: '/etc/ssh', size: 1, height: 0.9 },
+      { id: 'tmp', shape: 'block', at: [1.5, -5.5], color: 'stone', icon: FileText, title: 'Copie\ntemporaire', subtitle: '/var/tmp', size: 0.9, height: 0.6 },
+      { id: 'bak', shape: 'block', at: [1.5, 5.5], color: 'stone', icon: FileCheck, title: '.bak', subtitle: 'l’original', size: 0.9, height: 0.6 },
+      { id: 'sshd', shape: 'block', at: [7.5, 0], color: 'amber', icon: ShieldCheck, title: 'sshd', subtitle: 'le service', size: 1, height: 1.1 },
+      { id: 'tail', shape: 'block', at: [-4.5, 5.5], color: 'mint', icon: View, title: 'tail -f', size: 0.95, height: 0.8 },
+      { id: 'log', shape: 'cylinder', at: [1.5, 5.5], color: 'sky', icon: ScrollText, title: 'journal.log', size: 0.9, height: 0.7 },
+      { id: 'svc', shape: 'block', at: [7.5, 5.5], color: 'amber', icon: Cog, title: 'Programme', subtitle: 'qui écrit', size: 0.95, height: 0.9 },
+    ],
+    edges: [
+      { id: 'e-pc-nano', from: 'pc', to: 'nano' },
+      { id: 'e-nano-file', from: 'nano', to: 'file' },
+      { id: 'e-nano-tmp', from: 'nano', to: 'tmp', via: [[-4.5, -5.5]] },
+      { id: 'e-tmp-file', from: 'tmp', to: 'file' },
+      { id: 'e-file-bak', from: 'file', to: 'bak' },
+      { id: 'e-file-sshd', from: 'file', to: 'sshd' },
+      { id: 'e-pc-tail', from: 'pc', to: 'tail', via: [[-10, 5.5]] },
+      { id: 'e-tail-log', from: 'tail', to: 'log' },
+      { id: 'e-svc-log', from: 'svc', to: 'log' },
+    ],
+    labels: [],
+  },
+  objectives: [
+    { text: 'Lire un fichier avec la bonne commande', atStep: 0 },
+    { text: 'Suivre un journal en direct', atStep: 1 },
+    { text: 'Ouvrir, chercher, enregistrer et quitter nano', atStep: 4 },
+    { text: 'Modifier un fichier de root avec sudoedit', atStep: 5 },
+    { text: 'Vérifier une configuration avant de l’appliquer', atStep: 7 },
+  ],
+  steps: [
+    {
+      short: 'Lire',
+      title: 'cat, head, tail, less : selon la taille',
+      badge: 'CONCEPT',
+      body: [
+        '`cat` affiche tout d’un coup : parfait pour un fichier court. `head` montre les 10 premières lignes, `tail` les 10 dernières, `-n` en change le nombre.',
+        'Pour un long fichier, `less` est un **pager** (visionneuse) : espace pour la page suivante, `b` pour la précédente, `/mot` pour chercher, `n` pour le suivant, `q` pour quitter. Il ne modifie rien.',
+      ],
+      terminal: [
+        { cmd: 'wc -l /etc/ssh/sshd_config', out: '124 /etc/ssh/sshd_config' },
+        { cmd: 'tail -n 2 /etc/ssh/sshd_config', out: '#       PermitTTY no\n#       ForceCommand cvs server' },
+      ],
+      show: ['pc', 'nano', 'file', 'e-pc-nano', 'e-nano-file'],
+      states: { nano: { title: 'less', subtitle: 'lecture seule' } },
+      packets: [{ path: ['file', 'nano', 'pc'], kind: 'res', delay: 0, dur: 2.4 }],
+    },
+    {
+      short: 'Suivre',
+      title: 'tail -f : le journal en direct',
+      badge: 'ASTUCE',
+      body: [
+        '`tail -f` reste ouvert et affiche chaque ligne ajoutée au fichier. Lance-le dans un terminal, provoque le problème dans l’autre, regarde. `Ctrl+C` arrête.',
+        'Un **log file** (fichier journal) est parfois renommé puis recréé : `-f` continue alors de suivre l’ancien, `-F` rouvre celui qui porte le nom.',
+        'Pour le journal de systemd : leçon « Lire les journaux avec journalctl ».',
+      ],
+      terminal: [{ cmd: 'tail -f journal.log', out: '10:01 sauvegarde lancée\n10:04 sauvegarde terminée' }],
+      show: reading,
+      packets: [
+        { path: ['svc', 'log', 'tail', 'pc'], kind: 'res', delay: 0, dur: 2.6 },
+        { path: ['svc', 'log', 'tail', 'pc'], kind: 'res', delay: 2, dur: 2.6 },
+      ],
+      loop: 5,
+    },
+    {
+      short: 'Ouvrir nano',
+      title: 'nano : un écran, trois zones',
+      badge: 'CONCEPT',
+      body: [
+        'nano est un **text editor** (éditeur de texte). `nano fichier` ouvre le fichier, ou en prépare un nouveau. En haut, la version et le nom, suivi d’une étoile s’il y a des changements non enregistrés. Au milieu, le texte.',
+        'En bas, la **status bar** (barre d’état), puis les raccourcis. `^X` se lit **Ctrl+X**. `M-U` se lit **Alt+U**.',
+      ],
+      terminal: [
+        {
+          cmd: 'nano notes.txt',
+          out: '  GNU nano 8.4                  notes.txt *\nport = 8080\nnom = lab\n\n\n\n^G Help      ^O Write Out ^F Where Is  ^K Cut       ^T Execute\n^X Exit      ^R Read File ^\\ Replace   ^U Paste     ^J Justify',
+        },
+      ],
+      show: editing,
+      states: { file: { title: 'notes.txt', subtitle: 'à toi' }, nano: { badge: 'non enregistré', status: 'warn' } },
+    },
+    {
+      short: 'Enregistrer',
+      title: 'Enregistrer et quitter sont deux gestes',
+      badge: 'CONCEPT',
+      body: [
+        '`Ctrl+S` enregistre aussitôt. `Ctrl+O` demande d’abord sous quel nom : Entrée pour garder le même. nano confirme : `Wrote 2 lines`.',
+        '`Ctrl+X` quitte. Si le **buffer** (texte en mémoire) a changé, nano pose la question ci-dessous : `Y` pour garder, puis Entrée ; `N` pour tout abandonner ; `Ctrl+C` pour revenir au texte.',
+      ],
+      terminal: [
+        {
+          cmd: 'nano notes.txt',
+          out: '  GNU nano 8.4                  notes.txt *\nport = 8080\nnom = lab\n\n\nSave modified buffer?\n Y Yes\n N No           ^C Cancel',
+        },
+      ],
+      show: editing,
+      states: { file: { title: 'notes.txt', subtitle: 'à toi', badge: 'enregistré', status: 'ok' } },
+      packets: [{ path: ['pc', 'nano', 'file'], kind: 'req', delay: 0, dur: 2 }],
+    },
+    {
+      short: 'S’y retrouver',
+      title: 'Chercher, couper, annuler',
+      badge: 'ASTUCE',
+      body: [
+        '**Chercher** : `Ctrl+F`, le mot, Entrée. `Alt+F` va au suivant. Avant nano 8.0, `Ctrl+F` ne cherchait pas : utilise `Ctrl+W`, qui marche encore.',
+        '**Aller à une ligne** : `Alt+G`, ou `nano +33 fichier` à l’ouverture. `Alt+N` affiche les numéros, `nano -l` aussi.',
+        '**Couper** la ligne : `Ctrl+K`. **Coller** : `Ctrl+U`. **Annuler** : `Alt+U`. **Rétablir** : `Alt+E`.',
+        'Tout oublié ? `Ctrl+G` ouvre l’aide.',
+      ],
+      show: editing,
+      states: { file: { badge: 'ligne 33' } },
+      labels: [{ id: 'keys', node: 'nano', text: 'Ctrl+F · Alt+G · Ctrl+K · Alt+U', tone: 'code', dy: -100 }],
+    },
+    {
+      short: 'sudoedit',
+      title: 'Le fichier appartient à root',
+      badge: 'PROBLÈME',
+      body: [
+        'Avec ton compte, la plupart des fichiers de `/etc` se lisent mais ne s’enregistrent pas. nano prévient : `File \'/etc/hosts\' is unwritable`.',
+        '`sudo` lance une commande en tant que `root`, l’administrateur. `sudo nano` marche, mais tout l’éditeur tourne en root. `sudoedit fichier` fait mieux : sudo crée une copie temporaire à ton nom, l’éditeur l’ouvre avec **ton** compte, puis sudo recopie le résultat s’il a changé.',
+        'Il refuse les fichiers d’un dossier où tu peux déjà écrire : pour les tiens, `nano` suffit.',
+      ],
+      show: ['pc', 'nano', 'file', 'tmp', 'e-pc-nano', 'e-nano-tmp', 'e-tmp-file'],
+      states: { nano: { subtitle: 'compte alice' }, file: { badge: 'écrit par sudo', status: 'ok' } },
+      packets: [
+        { path: ['file', 'tmp'], kind: 'res', delay: 0, dur: 1.2 },
+        { path: ['pc', 'nano', 'tmp'], kind: 'req', delay: 1.4, dur: 2.2 },
+        { path: ['tmp', 'file'], kind: 'hit', delay: 3.8, dur: 1.2 },
+      ],
+      loop: 5.6,
+    },
+    {
+      short: 'Copie et diff',
+      title: 'Copier avant, comparer après',
+      badge: 'CONCEPT',
+      body: [
+        'Avant de toucher à un fichier de `/etc`, fais un **backup** (copie de sauvegarde). Ici, depuis `/etc/ssh` : `sudo cp -p sshd_config sshd_config.bak`. `-p` conserve droits, propriétaire et dates.',
+        'Après, `diff` compare les deux. `<` montre l’ancienne ligne, `>` la nouvelle, `33c33` le numéro. Tu relis **ta** modification, pas les 124 lignes. Vois-tu la faute ?',
+      ],
+      terminal: [{ cmd: 'diff sshd_config.bak sshd_config', out: '33c33\n< #PermitRootLogin prohibit-password\n---\n> PermitRootLogn no' }],
+      show: [...editing, 'bak', 'e-file-bak'],
+      focus: ['file', 'bak', 'e-file-bak'],
+      packets: [{ path: ['file', 'bak'], kind: 'res', delay: 0, dur: 1.4 }],
+    },
+    {
+      short: 'Vérifier',
+      title: 'Faire relire le fichier avant de l’appliquer',
+      badge: 'CONCEPT',
+      body: [
+        '`sshd`, le programme qui accepte les connexions à distance, lit sa configuration au démarrage, puis à chaque **reload** (rechargement) demandé. Une faute peut donc dormir dans le fichier.',
+        '`sshd -t` contrôle le fichier sans rien appliquer. Aucun message : c’est bon. Le chemin du fichier, en tête de ligne, est coupé ici. Sur notre Debian de test, avec cette faute, `reload` a échoué et l’ancien réglage a continué ; `restart` a arrêté le service.',
+      ],
+      terminal: [{ cmd: 'sudo sshd -t', out: '… line 33: Bad configuration option: PermitRootLogn\n… terminating, 1 bad configuration options' }],
+      show: [...editing, 'bak', 'e-file-bak', 'sshd', 'e-file-sshd'],
+      focus: ['file', 'sshd', 'e-file-sshd'],
+      states: { file: { badge: 'ligne 33', status: 'hot' }, sshd: { badge: 'ancien réglage', status: 'ok' } },
+      packets: [{ path: ['file', 'sshd'], kind: 'err', delay: 0, dur: 1.6, stopAt: 0.6 }],
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi : la bonne commande',
+      badge: 'QUIZ',
+      body: ['Le fichier est enregistré. Le service, lui, tourne encore avec l’ancien réglage.'],
+      show: [...editing, 'bak', 'e-file-bak', 'sshd', 'e-file-sshd'],
+      quiz: {
+        question: 'Tu viens de modifier `/etc/ssh/sshd_config` sur un serveur distant. Quelle ligne prend le moins de risques ?',
+        choices: [
+          '`sudo sshd -t && sudo systemctl reload ssh`',
+          '`sudo systemctl restart ssh ; sudo sshd -t`',
+          '`sudo sshd -t ; sudo systemctl restart ssh`',
+          '`sudo systemctl restart ssh && exit`',
+        ],
+        answer: 0,
+        explanation:
+          'Avec `&&`, le rechargement ne part que si la vérification réussit. Avec `;`, la seconde commande part dans tous les cas, même après une erreur. Et ne ferme jamais ta session avant d’avoir réussi à en ouvrir une autre dans un deuxième terminal.',
+      },
+    },
+    { short: 'Exercice', title: 'Modifie SSH sans te couper l’accès', badge: 'EXERCICE', body: [], sandbox: safeEdit },
+    {
+      short: 'Pratique',
+      title: 'La méthode complète, sur une copie',
+      badge: 'PRATIQUE',
+      body: [],
+      practice: {
+        goal: 'Faire tout le parcours, copie, édition, comparaison, vérification, retour arrière, sans toucher au vrai service SSH.',
+        needs: ['une VM ou un conteneur Debian de test, avec `nano` et `openssh-server`', 'un compte qui peut utiliser `sudo`'],
+        minutes: 15,
+        steps: [
+          { text: 'Travaille sur une copie, dans un dossier à toi :', code: 'mkdir ~/essai-nano && cd ~/essai-nano && cp /etc/ssh/sshd_config .' },
+          { text: 'Garde l’original :', code: 'cp -p sshd_config sshd_config.bak' },
+          { text: 'Ouvre le fichier avec les numéros de ligne. Cherche `#PermitRootLogin` avec Ctrl+F, coupe la ligne avec Ctrl+K, tape `PermitRootLogn no` avec sa faute, puis Entrée. Enregistre avec Ctrl+S, quitte avec Ctrl+X.', code: 'nano -l sshd_config' },
+          { text: 'Relis ta modification :', code: 'diff sshd_config.bak sshd_config' },
+          { text: 'Fais vérifier cette copie, grâce à `-f` :', code: 'sudo sshd -t -f ~/essai-nano/sshd_config' },
+          { text: 'Corrige la faute avec nano, puis vérifie de nouveau :', code: 'sudo sshd -t -f ~/essai-nano/sshd_config && echo "valide"' },
+          { text: 'Reviens à l’original et compare :', code: 'cp -p sshd_config.bak sshd_config && diff sshd_config.bak sshd_config' },
+          { text: 'Supprime le dossier de l’exercice :', code: 'cd ~ && rm -r ~/essai-nano' },
+        ],
+        check: [
+          'Étape 4 : deux lignes, l’ancienne après `<`, la nouvelle après `>`.',
+          'Étape 5 : `Bad configuration option: PermitRootLogn`, avec le numéro de ligne.',
+          'Étape 6 : seulement `valide`.',
+          'Si `sshd` répond `Missing privilege separation directory: /run/sshd`, ton fichier n’y est pour rien : le service est arrêté, et ce dossier n’existe que quand il tourne. `sudo systemctl start ssh`, puis recommence.',
+          'Étape 7 : `diff` n’affiche rien, les fichiers sont identiques.',
+        ],
+        more: ['Ouvre `/etc/hosts` avec `nano`, sans sudo, et lis le message du bas. Puis quitte sans enregistrer.'],
+      },
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche à retenir',
+      badge: 'À RETENIR',
+      body: ['L’essentiel de cette leçon, à garder sous le coude.'],
+      cheatsheet: {
+        title: 'Lire et modifier un fichier',
+        sections: [
+          { heading: 'Lire', items: ['Court : `cat`. Long : `less`, et `q` pour quitter.', 'Début : `head`. Fin : `tail -n 20`.', 'En direct : `tail -f`, ou `-F` si le fichier est renommé.'] },
+          { heading: 'nano', items: ['Ctrl+S enregistrer, Ctrl+X quitter.', 'Ctrl+F chercher (Ctrl+W avant nano 8.0).', 'Alt+G ligne, Alt+N numéros.', 'Ctrl+K couper, Ctrl+U coller, Alt+U annuler.'] },
+          { heading: 'Fichier de root', items: ['`sudoedit fichier` : éditeur avec ton compte, écriture par sudo.', '`sudo nano` : l’éditeur entier tourne en root.'] },
+          { heading: 'La méthode', items: ['1. `sudo cp -p f f.bak`', '2. `sudoedit f`', '3. `diff f.bak f`', '4. Vérifier : `sudo sshd -t`', '5. Appliquer, puis tester dans un 2e terminal.'] },
+        ],
+        questions: [
+          { q: 'Pourquoi ne pas fermer sa session SSH tout de suite ?', a: 'Si le nouveau réglage empêche de se connecter, la session déjà ouverte est le moyen de réparer. Ouvre une seconde connexion pour vérifier, puis ferme la première.' },
+          { q: 'Que veut dire `diff` quand il n’affiche rien ?', a: 'Que les deux fichiers sont identiques. Son code de retour est alors 0, et 1 s’ils diffèrent.' },
+          { q: 'Le fichier est modifié mais rien ne change. Pourquoi ?', a: 'Le service n’a pas relu sa configuration. Il faut le lui demander, avec `reload` ou `restart` : voir la leçon « Gérer un service avec systemctl ».' },
+        ],
+      },
+    },
+  ],
+  sources: [
+    { title: 'nano(1) : options et raccourcis depuis la version 8.0', url: 'https://manpages.debian.org/trixie/nano/nano.1.en.html' },
+    { title: 'nano : aide-mémoire officiel des raccourcis', url: 'https://www.nano-editor.org/dist/latest/cheatsheet.html' },
+    { title: 'less(1) : lire un long fichier', url: 'https://manpages.debian.org/trixie/less/less.1.en.html' },
+    { title: 'tail(1) : fin de fichier et suivi', url: 'https://manpages.debian.org/trixie/coreutils/tail.1.en.html' },
+    { title: 'sudo(8) : fonctionnement de sudoedit', url: 'https://manpages.debian.org/trixie/sudo/sudo.8.en.html' },
+    { title: 'diff(1) : comparer deux fichiers', url: 'https://manpages.debian.org/trixie/diffutils/diff.1.en.html' },
+    { title: 'sshd(8) : mode test et relecture de la configuration', url: 'https://manpages.debian.org/trixie/openssh-server/sshd.8.en.html' },
+  ],
+}

@@ -10,8 +10,8 @@ const icmpBack = ['box', 'net', 'fw', 'srv']
 
 export const mtu: Lesson = {
   id: 'mtu',
-  chapter: 'Transport',
-  chapterIndex: 3,
+  chapter: 'Routage',
+  chapterIndex: 4,
   title: 'MTU, fragmentation et le piège du VPN',
   summary: 'Pourquoi une connexion s’ouvre puis se fige dès qu’un gros paquet passe : MTU, MSS, en-têtes qui s’empilent, Path MTU Discovery et le trou noir de l’ICMP bloqué.',
   minutes: 18,
@@ -93,7 +93,7 @@ export const mtu: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Chaque protocole qui en enveloppe un autre ajoute son **overhead** (surcoût d’en-têtes), pris sur la place laissée au paquet intérieur.',
-        '**PPPoE** : 8 octets, d’où 1 492. **WireGuard** : un en-tête IP extérieur (20 octets en IPv4, 40 en IPv6), UDP (8) et WireGuard (32), soit **60 ou 80 octets**. `wg-quick` retire 80 par défaut : sur un lien à 1 500, l’interface `wg0` est à **1 420**. **VXLAN**, utilisé par les réseaux virtuels de Proxmox SDN : 50 octets.',
+        '**PPPoE** : 8 octets, d’où 1 492. **WireGuard**, un VPN (tunnel chiffré entre deux points) : un en-tête IP extérieur (20 octets en IPv4, 40 en IPv6), UDP (8) et WireGuard (32), soit **60 ou 80 octets**. `wg-quick` retire 80 par défaut : sur un lien à 1 500, l’interface `wg0` est à **1 420**. **VXLAN**, utilisé par les réseaux virtuels de Proxmox SDN : 50 octets.',
         'Les tunnels s’additionnent : WireGuard au-dessus de PPPoE laisse au plus 1 492 − 60 = 1 432 octets en IPv4, et 1 412 si le tunnel passe en IPv6.',
       ],
       show: all,

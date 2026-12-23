@@ -1,0 +1,340 @@
+import { Cable, Cpu, Dices, FileText, Folder, HardDrive, Hash, Link, MemoryStick, Network, Plug, Server, Settings, SlidersHorizontal, SquareTerminal, Timer, Trash2, Zap } from 'lucide-react'
+import type { Lesson } from '../../lesson/types'
+
+const window_ = ['cat', 'kernel', 'ssd', 'pfile', 'rfile', 'e-cat-pfile', 'e-pfile-kernel', 'e-cat-rfile', 'e-rfile-ssd']
+const system = ['free', 'uptime', 'meminfo', 'puptime', 'kernel2', 'e-free-meminfo', 'e-uptime-puptime', 'e-meminfo-kernel2', 'e-puptime-kernel2']
+const pids = ['ps', 'proc', 'p1', 'p76', 'status', 'cmdline', 'e-ps-proc', 'e-proc-p1', 'e-proc-p76', 'e-p76-status', 'e-p76-cmdline']
+const sysctl = ['sysctl', 'psys', 'kernel3', 'sysctld', 'e-sysctl-psys', 'e-psys-kernel3', 'e-sysctld-sysctl']
+const sysfs = ['sys', 'cnet', 'cblock', 'lo', 'devices', 'e-sys-cnet', 'e-sys-cblock', 'e-cnet-lo', 'e-lo-devices']
+const devs = ['app', 'dnull', 'dzero', 'drand', 'dsda', 'e-app-dnull', 'e-app-dzero', 'e-app-drand', 'e-app-dsda']
+const udev = ['disk', 'kernel4', 'udevd', 'dsdb', 'byuuid', 'e-disk-kernel4', 'e-kernel4-udevd', 'e-kernel4-dsdb', 'e-udevd-byuuid', 'e-byuuid-dsdb']
+const run = ['cron', 'runpid', 'client', 'runsock', 'dbus', 'e-cron-runpid', 'e-client-runsock', 'e-runsock-dbus']
+
+export const linuxVirtualDirs: Lesson = {
+  id: 'linux-proc-sys-dev',
+  chapter: 'Les dossiers en détail',
+  chapterIndex: 5,
+  title: '/proc, /sys, /dev et /run : les dossiers qui n’existent pas sur le disque',
+  summary: 'Des fichiers de taille zéro qui ont pourtant un contenu : ce sont des fenêtres sur le noyau. Apprends à y lire l’état de ta machine.',
+  minutes: 18,
+  level: 'Intermédiaire',
+  scene: {
+    nodes: [
+      { id: 'cat', shape: 'block', at: [-6, 0], color: 'mint', icon: SquareTerminal, title: 'cat', subtitle: 'lit un fichier', height: 1 },
+      { id: 'pfile', shape: 'block', at: [0, -3], color: 'peach', icon: FileText, title: 'Fenêtre', subtitle: '/proc/uptime', size: 1, height: 0.5 },
+      { id: 'rfile', shape: 'block', at: [0, 3], color: 'sky', icon: FileText, title: 'Vrai fichier', subtitle: '/etc/hostname', size: 1, height: 0.5 },
+      { id: 'kernel', shape: 'block', at: [6, -3], color: 'amber', icon: Cpu, title: 'Noyau', subtitle: 'répond en direct', height: 1.3 },
+      { id: 'ssd', shape: 'cylinder', at: [6, 3], color: 'stone', icon: HardDrive, title: 'Disque', height: 1 },
+      // état du système
+      { id: 'free', shape: 'block', at: [-6, -3], color: 'mint', icon: MemoryStick, title: 'free', subtitle: 'commande', size: 1, height: 0.9 },
+      { id: 'uptime', shape: 'block', at: [-6, 3], color: 'mint', icon: Timer, title: 'uptime', subtitle: 'commande', size: 1, height: 0.9 },
+      { id: 'meminfo', shape: 'block', at: [0, -3], color: 'peach', icon: FileText, title: 'Mémoire', subtitle: '/proc/meminfo', size: 1, height: 0.5 },
+      { id: 'puptime', shape: 'block', at: [0, 3], color: 'peach', icon: FileText, title: 'Durée', subtitle: '/proc/uptime', size: 1, height: 0.5 },
+      { id: 'kernel2', shape: 'block', at: [6.5, 0], color: 'amber', icon: Cpu, title: 'Noyau', height: 1.3 },
+      // processus
+      { id: 'ps', shape: 'block', at: [-9, 0], color: 'mint', icon: SquareTerminal, title: 'ps', subtitle: 'commande', size: 1, height: 0.9 },
+      { id: 'proc', shape: 'block', at: [-4, 0], color: 'peach', icon: Folder, title: 'Processus', subtitle: '/proc', size: 1, height: 0.9 },
+      { id: 'p1', shape: 'block', at: [2, -3], color: 'peach', icon: Hash, title: 'systemd', subtitle: '/proc/1', size: 1, height: 0.7 },
+      { id: 'p76', shape: 'block', at: [2, 2], color: 'peach', icon: Hash, title: 'cron', subtitle: '/proc/76', size: 1, height: 0.7 },
+      { id: 'status', shape: 'block', at: [8, 0], color: 'stone', icon: FileText, title: 'État', subtitle: 'status', size: 0.9, height: 0.5 },
+      { id: 'cmdline', shape: 'block', at: [8, 4], color: 'stone', icon: FileText, title: 'Commande', subtitle: 'cmdline', size: 0.9, height: 0.5 },
+      // sysctl
+      { id: 'sysctl', shape: 'block', at: [-5, 0], color: 'mint', icon: SlidersHorizontal, title: 'sysctl', subtitle: 'commande', height: 1 },
+      { id: 'psys', shape: 'block', at: [1, 0], color: 'peach', icon: FileText, title: 'Interrupteur', subtitle: '…/ipv4/ip_forward', size: 1, height: 0.5 },
+      { id: 'kernel3', shape: 'block', at: [7, 0], color: 'amber', icon: Cpu, title: 'Noyau', height: 1.3 },
+      { id: 'sysctld', shape: 'block', at: [-5, 5], color: 'sky', icon: Settings, title: 'Au démarrage', subtitle: '/etc/sysctl.d', size: 1, height: 0.6 },
+      // sysfs
+      { id: 'sys', shape: 'block', at: [-7, 0], color: 'peach', icon: Folder, title: 'Matériel', subtitle: '/sys', height: 0.9 },
+      { id: 'cnet', shape: 'block', at: [-1, -2.5], color: 'peach', icon: Network, title: 'Cartes réseau', subtitle: 'class/net', size: 1, height: 0.7 },
+      { id: 'cblock', shape: 'block', at: [-1, 2.5], color: 'peach', icon: HardDrive, title: 'Disques', subtitle: 'block', size: 1, height: 0.7 },
+      { id: 'lo', shape: 'block', at: [4.5, -2.5], color: 'stone', icon: Link, title: 'Lien', subtitle: 'lo', size: 0.9, height: 0.5 },
+      { id: 'devices', shape: 'block', at: [10, -2.5], color: 'amber', icon: Cable, title: 'L’appareil', subtitle: 'devices/…', size: 1, height: 0.9 },
+      // dev
+      { id: 'app', shape: 'block', at: [-5, 0], color: 'mint', icon: SquareTerminal, title: 'Programme', height: 1 },
+      { id: 'dnull', shape: 'block', at: [2, -6], color: 'peach', icon: Trash2, title: 'Trou noir', subtitle: '/dev/null', size: 1, height: 0.7 },
+      { id: 'dzero', shape: 'block', at: [2, -2], color: 'peach', icon: Zap, title: 'Des zéros', subtitle: '/dev/zero', size: 1, height: 0.7 },
+      { id: 'drand', shape: 'block', at: [2, 2], color: 'peach', icon: Dices, title: 'Du hasard', subtitle: '/dev/urandom', size: 1, height: 0.7 },
+      { id: 'dsda', shape: 'cylinder', at: [2, 6], color: 'stone', icon: HardDrive, title: 'Un disque', subtitle: '/dev/sda', size: 1, height: 0.9 },
+      // udev
+      { id: 'disk', shape: 'cylinder', at: [-7.5, 0], color: 'stone', icon: HardDrive, title: 'Disque branché', size: 1, height: 1 },
+      { id: 'kernel4', shape: 'block', at: [-1.5, 0], color: 'amber', icon: Cpu, title: 'Noyau', subtitle: 'le détecte', height: 1.3 },
+      { id: 'udevd', shape: 'block', at: [-1.5, 5], color: 'mint', icon: Plug, title: 'udev', subtitle: 'service', size: 1, height: 0.9 },
+      { id: 'dsdb', shape: 'block', at: [5, 0], color: 'peach', icon: HardDrive, title: 'Nom instable', subtitle: '/dev/sdb', size: 1, height: 0.7 },
+      { id: 'byuuid', shape: 'block', at: [5, 5], color: 'sky', icon: Link, title: 'Nom stable', subtitle: '/dev/disk/by-uuid/…', size: 1, height: 0.5 },
+      // run
+      { id: 'cron', shape: 'block', at: [-5, -2.5], color: 'mint', icon: Timer, title: 'cron', subtitle: 'service', size: 1, height: 1 },
+      { id: 'runpid', shape: 'block', at: [2, -2.5], color: 'peach', icon: Hash, title: 'Son numéro', subtitle: '/run/crond.pid', size: 1, height: 0.5 },
+      { id: 'client', shape: 'block', at: [-5, 2.5], color: 'mint', icon: SquareTerminal, title: 'Programme', size: 1, height: 1 },
+      { id: 'runsock', shape: 'block', at: [2, 2.5], color: 'peach', icon: Plug, title: 'Socket', subtitle: '/run/dbus/…', size: 1, height: 0.5 },
+      { id: 'dbus', shape: 'block', at: [8, 2.5], color: 'mint', icon: Server, title: 'D-Bus', subtitle: 'service', size: 1, height: 1 },
+    ],
+    edges: [
+      { id: 'e-cat-pfile', from: 'cat', to: 'pfile', via: [[-3, 0], [-3, -3]] },
+      { id: 'e-cat-rfile', from: 'cat', to: 'rfile', via: [[-3, 0], [-3, 3]] },
+      { id: 'e-pfile-kernel', from: 'pfile', to: 'kernel' },
+      { id: 'e-rfile-ssd', from: 'rfile', to: 'ssd' },
+      { id: 'e-free-meminfo', from: 'free', to: 'meminfo' },
+      { id: 'e-uptime-puptime', from: 'uptime', to: 'puptime' },
+      { id: 'e-meminfo-kernel2', from: 'meminfo', to: 'kernel2', via: [[3, -3], [3, 0]] },
+      { id: 'e-puptime-kernel2', from: 'puptime', to: 'kernel2', via: [[3, 3], [3, 0]] },
+      { id: 'e-ps-proc', from: 'ps', to: 'proc' },
+      { id: 'e-proc-p1', from: 'proc', to: 'p1', via: [[-1, 0], [-1, -3]] },
+      { id: 'e-proc-p76', from: 'proc', to: 'p76', via: [[-1, 0], [-1, 2]] },
+      { id: 'e-p76-status', from: 'p76', to: 'status', via: [[5, 2], [5, 0]] },
+      { id: 'e-p76-cmdline', from: 'p76', to: 'cmdline', via: [[5, 2], [5, 4]] },
+      { id: 'e-sysctl-psys', from: 'sysctl', to: 'psys' },
+      { id: 'e-psys-kernel3', from: 'psys', to: 'kernel3' },
+      { id: 'e-sysctld-sysctl', from: 'sysctld', to: 'sysctl', style: 'dashed' },
+      { id: 'e-sys-cnet', from: 'sys', to: 'cnet', via: [[-4, 0], [-4, -2.5]] },
+      { id: 'e-sys-cblock', from: 'sys', to: 'cblock', via: [[-4, 0], [-4, 2.5]] },
+      { id: 'e-cnet-lo', from: 'cnet', to: 'lo' },
+      { id: 'e-lo-devices', from: 'lo', to: 'devices', style: 'dashed', arrow: 'end' },
+      { id: 'e-app-dnull', from: 'app', to: 'dnull', via: [[-1.5, 0], [-1.5, -6]] },
+      { id: 'e-app-dzero', from: 'app', to: 'dzero', via: [[-1.5, 0], [-1.5, -2]] },
+      { id: 'e-app-drand', from: 'app', to: 'drand', via: [[-1.5, 0], [-1.5, 2]] },
+      { id: 'e-app-dsda', from: 'app', to: 'dsda', via: [[-1.5, 0], [-1.5, 6]] },
+      { id: 'e-disk-kernel4', from: 'disk', to: 'kernel4' },
+      { id: 'e-kernel4-dsdb', from: 'kernel4', to: 'dsdb' },
+      { id: 'e-kernel4-udevd', from: 'kernel4', to: 'udevd' },
+      { id: 'e-udevd-byuuid', from: 'udevd', to: 'byuuid' },
+      { id: 'e-byuuid-dsdb', from: 'byuuid', to: 'dsdb', style: 'dashed', arrow: 'end' },
+      { id: 'e-cron-runpid', from: 'cron', to: 'runpid' },
+      { id: 'e-client-runsock', from: 'client', to: 'runsock' },
+      { id: 'e-runsock-dbus', from: 'runsock', to: 'dbus' },
+    ],
+    labels: [],
+  },
+  objectives: [
+    { text: 'Pourquoi un fichier vide peut avoir un contenu', atStep: 0 },
+    { text: 'Lire l’état d’un processus dans `/proc`', atStep: 2 },
+    { text: 'Changer un réglage du noyau, et le garder', atStep: 3 },
+    { text: 'Ce que sont `/dev/null` et `/dev/sda`', atStep: 5 },
+    { text: 'Pourquoi `/run` est vide à chaque démarrage', atStep: 7 },
+  ],
+  steps: [
+    {
+      short: 'Des fenêtres',
+      title: 'Des fichiers vides qui ont un contenu',
+      badge: 'CONCEPT',
+      body: [
+        '`/proc/uptime` pèse 0 octet, et pourtant `cat` affiche quelque chose. C’est un **virtual file** (fichier virtuel) : quand tu le lis, le noyau fabrique la réponse.',
+        'L’ensemble forme un **pseudo-filesystem** (faux système de fichiers) : des dossiers, sans disque derrière.',
+        'Le premier nombre est la durée de marche, en secondes :',
+      ],
+      terminal: [
+        { cmd: 'stat -c "%n : %s octets" /proc/uptime', out: '/proc/uptime : 0 octets' },
+        { cmd: 'cat /proc/uptime', out: '1442679.74 11382084.94' },
+      ],
+      show: window_,
+      packets: [
+        { path: ['cat', 'pfile', 'kernel', 'pfile', 'cat'], kind: 'req', returnKind: 'res', delay: 0, dur: 2.8 },
+        { path: ['cat', 'rfile', 'ssd', 'rfile', 'cat'], kind: 'req', returnKind: 'res', delay: 0.6, dur: 2.8 },
+      ],
+    },
+    {
+      short: 'Le système',
+      title: '/proc : l’état du système en direct',
+      badge: 'CONCEPT',
+      body: [
+        'Beaucoup de commandes se contentent de lire `/proc` et de le présenter joliment. `free` lit `/proc/meminfo`, `uptime` lit `/proc/uptime` et `/proc/loadavg`.',
+        'Dans `meminfo`, regarde **MemAvailable** (mémoire disponible) plutôt que `MemFree` : c’est ce que de nouveaux programmes peuvent vraiment utiliser.',
+      ],
+      terminal: [{ cmd: 'head -n 3 /proc/meminfo', out: 'MemTotal:       12233044 kB\nMemFree:          190496 kB\nMemAvailable:    9692960 kB' }],
+      show: system,
+      packets: [
+        { path: ['free', 'meminfo', 'kernel2', 'meminfo', 'free'], kind: 'req', returnKind: 'res', delay: 0, dur: 2.8 },
+        { path: ['uptime', 'puptime', 'kernel2', 'puptime', 'uptime'], kind: 'req', returnKind: 'res', delay: 0.8, dur: 2.8 },
+      ],
+    },
+    {
+      short: 'Les processus',
+      title: 'Un dossier par processus',
+      badge: 'CONCEPT',
+      body: [
+        'Chaque programme en marche a un dossier dans `/proc`, nommé d’après son **PID** (numéro de processus). Le dossier disparaît avec lui. `ps` tire ses informations de là.',
+        '`status` résume l’état, `cmdline` donne la commande complète, `exe` pointe vers le programme.',
+        'Ici, cron porte le numéro 76, et son parent (`PPid`) est le 1, systemd :',
+      ],
+      terminal: [{ cmd: 'grep -E "^(Name|State|Pid|PPid):" /proc/76/status', out: 'Name:\tcron\nState:\tS (sleeping)\nPid:\t76\nPPid:\t1' }],
+      show: pids,
+      packets: [{ path: ['ps', 'proc', 'p76', 'status', 'p76', 'proc', 'ps'], kind: 'req', returnKind: 'res', delay: 0, dur: 3.6 }],
+    },
+    {
+      short: '/proc/sys',
+      title: '/proc/sys : les interrupteurs du noyau',
+      badge: 'CONCEPT',
+      body: [
+        'Sous `/proc/sys`, la plupart des fichiers se lisent **et** s’écrivent : ce sont les réglages du noyau. La commande `sysctl` fait la même chose, avec des points à la place des `/`.',
+        'Une valeur changée ainsi est perdue au redémarrage. Pour la garder, écris-la dans un fichier de `/etc/sysctl.d/`.',
+        'Ce réglage autorise la machine à router des paquets. Il vaut `0` par défaut ; notre machine de test route déjà :',
+      ],
+      terminal: [
+        { cmd: 'cat /proc/sys/net/ipv4/ip_forward', out: '1' },
+        { cmd: '/usr/sbin/sysctl net.ipv4.ip_forward', out: 'net.ipv4.ip_forward = 1' },
+      ],
+      show: sysctl,
+      packets: [{ path: ['sysctl', 'psys', 'kernel3', 'psys', 'sysctl'], kind: 'req', returnKind: 'res', delay: 0, dur: 2.8 }],
+    },
+    {
+      short: '/sys',
+      title: '/sys : le matériel, bien rangé',
+      badge: 'CONCEPT',
+      body: [
+        '`/sys` montre les appareils que le noyau connaît. En général, un fichier y contient **une** valeur.',
+        '`/sys/class` les groupe par famille : `/sys/class/net` pour les cartes réseau. Ce sont des liens vers `/sys/devices`, où se trouve l’appareil lui-même. `/sys/block` liste les disques.',
+        'La taille maximale d’un paquet sur l’interface `lo` :',
+      ],
+      terminal: [{ cmd: 'cat /sys/class/net/lo/mtu', out: '65536' }],
+      show: sysfs,
+      packets: [{ path: ['sys', 'cnet', 'lo', 'devices'], kind: 'req', delay: 0, dur: 2.8 }],
+    },
+    {
+      short: '/dev',
+      title: '/dev : les périphériques vus comme des fichiers',
+      badge: 'CONCEPT',
+      body: [
+        'La première lettre dit le genre. `c` : **character device** (lu en flux continu). `b` : **block device** (lu par blocs, comme un disque).',
+        '`/dev/null` avale tout ce qu’on y écrit. `/dev/zero` fournit des zéros sans fin, `/dev/urandom` des octets au hasard.',
+        'Les droits affichés viennent de notre conteneur de test. Sur une vraie machine, udev réserve les disques à root et au groupe `disk`.',
+      ],
+      terminal: [
+        {
+          cmd: 'ls -l /dev/null /dev/loop0',
+          out: 'brw-rw-rw- 1 root root 7, 0 Dec 23 10:46 /dev/loop0\ncrw-rw-rw- 1 root root 1, 3 Dec 23 10:46 /dev/null',
+        },
+        { cmd: 'head -c 4 /dev/zero | od -An -tx1', out: ' 00 00 00 00' },
+      ],
+      show: devs,
+      packets: [
+        { path: ['app', 'dnull'], kind: 'req', delay: 0, dur: 1.6 },
+        { path: ['dzero', 'app'], kind: 'res', delay: 0.6, dur: 1.6 },
+        { path: ['drand', 'app'], kind: 'res', delay: 1.2, dur: 1.6 },
+      ],
+    },
+    {
+      short: 'udev',
+      title: 'Qui crée /dev/sda ? Le noyau et udev',
+      badge: 'CONCEPT',
+      body: [
+        'Quand tu branches un disque, le noyau crée son entrée : `/dev/sda` pour le premier, `/dev/sdb` pour le suivant. Une partition ajoute un chiffre : `/dev/sda1`. Un SSD NVMe se nomme autrement, par exemple `/dev/nvme0n1`.',
+        'Ces noms dépendent de l’ordre de détection : ils peuvent **changer** d’un démarrage à l’autre.',
+        '**udev** (gestionnaire de périphériques) règle les droits et ajoute des liens stables, par exemple dans `/dev/disk/by-uuid/`. C’est ce qu’il te faudra dans « Disques, partitions et points de montage ».',
+      ],
+      show: udev,
+      packets: [
+        { path: ['disk', 'kernel4', 'dsdb'], kind: 'hs', delay: 0, dur: 2.2 },
+        { path: ['kernel4', 'udevd', 'byuuid'], kind: 'req', delay: 1.6, dur: 2.2 },
+      ],
+    },
+    {
+      short: '/run',
+      title: '/run : le carnet de bord depuis le démarrage',
+      badge: 'CONCEPT',
+      body: [
+        '`/run` est en mémoire, vide à chaque démarrage. Les services y notent ce qui n’a de sens que maintenant : un **PID file** (fichier contenant leur numéro) ou un **Unix socket** (point de contact entre programmes d’une même machine).',
+        '`/var/run` et `/var/lock` sont des liens vers `/run` et `/run/lock`.',
+        'On retrouve le numéro 76 de cron :',
+      ],
+      terminal: [
+        { cmd: 'cat /run/crond.pid', out: '76' },
+        { cmd: 'cat /proc/76/comm', out: 'cron' },
+      ],
+      show: run,
+      packets: [
+        { path: ['cron', 'runpid'], kind: 'hs', delay: 0, dur: 1.6 },
+        { path: ['client', 'runsock', 'dbus', 'runsock', 'client'], kind: 'req', returnKind: 'res', delay: 0.6, dur: 2.8 },
+      ],
+    },
+    {
+      short: 'Prudence',
+      title: 'Lire sans crainte, écrire avec soin',
+      badge: 'PROBLÈME',
+      body: [
+        'Cette leçon ne fait que lire. **Écrire** dans `/proc/sys` agit tout de suite sur le noyau.',
+        'Le vrai danger est `/dev`. Écrire dans `/dev/sda`, c’est écrire sur le disque entier, par-dessus tes fichiers. Avant toute commande qui vise un disque, vérifie son nom.',
+        '`/proc/kcore` affiche une taille énorme : c’est une vue de la mémoire. Il n’occupe rien sur le disque.',
+        'Exclus ces quatre dossiers de tes sauvegardes : ils sont refaits à chaque démarrage.',
+      ],
+      show: devs,
+      focus: ['dsda'],
+      states: { dsda: { badge: 'danger en écriture', status: 'hot' } },
+    },
+    {
+      short: 'Quiz',
+      title: 'À toi : le réglage qui disparaît',
+      badge: 'QUIZ',
+      body: ['Tu écris `1` dans `/proc/sys/net/ipv4/ip_forward`. Le routage fonctionne. Le lendemain, après un redémarrage, il est de nouveau coupé.'],
+      show: sysctl,
+      quiz: {
+        question: 'Que s’est-il passé ?',
+        choices: [
+          'Un nettoyage automatique a effacé ce fichier, comme dans `/tmp`',
+          'Ce fichier est une vue du noyau : rien n’a été écrit sur le disque',
+          'Il fallait utiliser `sysctl`, qui enregistre la valeur pour toujours',
+          'Une mise à jour d’apt a remis le fichier d’origine de Debian',
+        ],
+        answer: 1,
+        explanation:
+          '`/proc/sys` agit sur le noyau en marche, et le noyau repart de zéro à chaque démarrage. `sysctl` change la même valeur, avec la même limite. Pour la garder, on l’écrit dans `/etc/sysctl.d/`, relu au démarrage.',
+      },
+    },
+    {
+      short: 'Pratique',
+      title: 'Interroger le noyau avec cat',
+      badge: 'PRATIQUE',
+      body: [],
+      practice: {
+        goal: 'Lire l’état de la machine et d’un service sans autre outil que `cat`, `ls` et `head`.',
+        needs: ['une VM ou un conteneur Debian de test', 'le service cron en marche'],
+        minutes: 10,
+        steps: [
+          { text: 'Compare la taille annoncée et le contenu réel :', code: 'stat -c "%n : %s octets" /proc/meminfo\ncat /proc/meminfo | wc -c' },
+          { text: 'Depuis combien de secondes la machine tourne-t-elle ?', code: 'cat /proc/uptime' },
+          { text: 'Quel programme porte le numéro 1 ?', code: 'cat /proc/1/comm' },
+          { text: 'Trouve le numéro de cron, puis son état :', code: 'cat /run/crond.pid\nhead -n 7 /proc/$(cat /run/crond.pid)/status' },
+          { text: 'Liste tes cartes réseau :', code: 'ls /sys/class/net' },
+          { text: 'Envoie un texte dans le trou noir, puis cherche-le :', code: 'echo perdu > /dev/null\ncat /dev/null' },
+          { text: 'Essaie de créer un fichier dans `/proc` :', code: 'touch /proc/essai' },
+        ],
+        check: [
+          'Étape 1 : 0 octet annoncé, et pourtant plus de mille caractères lus.',
+          'Étape 3 : `systemd`.',
+          'Étape 4 : `Name: cron` et `State: S (sleeping)` : il dort en attendant la prochaine tâche.',
+          'Étape 6 : rien ne s’affiche.',
+          'Étape 7 : `touch: cannot touch \'/proc/essai\': No such file or directory`. On ne range rien ici : seul le noyau crée des entrées.',
+        ],
+        more: ['Compte les dossiers numérotés avec `ls -d /proc/[0-9]* | wc -l`, puis compare avec `ps -e | wc -l`. D’où vient le léger écart ?'],
+      },
+    },
+    {
+      short: 'Fiche',
+      title: 'Fiche à retenir',
+      badge: 'À RETENIR',
+      body: ['L’essentiel de cette leçon, à garder sous le coude.'],
+      cheatsheet: {
+        title: 'Les dossiers virtuels',
+        sections: [
+          { heading: '/proc', items: ['`meminfo`, `uptime`, `loadavg` : état du système.', '`<PID>/status` : état d’un processus.', '`sys/` : réglages du noyau, perdus au redémarrage.', '`/etc/sysctl.d/` : pour les garder.'] },
+          { heading: '/sys', items: ['Le matériel vu par le noyau.', '`class/net` : cartes réseau.', '`block` : disques.'] },
+          { heading: '/dev', items: ['`c` : flux. `b` : blocs.', '`null` avale, `zero` donne des zéros, `urandom` du hasard.', '`sda`, `sda1` : disque, partition.', '`disk/by-uuid/` : noms stables.', '`shm/` : mémoire partagée entre programmes.'] },
+          { heading: '/run', items: ['En mémoire, vide au démarrage.', 'Fichiers PID et sockets.', '`user/` : un dossier par utilisateur connecté.', '`/var/run` y mène.'] },
+        ],
+        questions: [
+          { q: 'Pourquoi `/proc/meminfo` pèse-t-il 0 octet ?', a: 'Rien n’est stocké : le noyau fabrique le contenu au moment où tu le lis.' },
+          { q: 'Que risque-t-on en écrivant dans `/dev/sda` ?', a: 'D’écraser le contenu du disque : on écrit directement dessus, sans passer par les fichiers.' },
+          { q: 'Pourquoi un fichier PID va-t-il dans `/run` ?', a: 'Le numéro ne vaut que jusqu’au prochain démarrage, et `/run` est vidé à ce moment-là.' },
+        ],
+      },
+    },
+  ],
+  sources: [
+    { title: 'proc(5) : le système de fichiers /proc', url: 'https://manpages.debian.org/trixie/manpages/proc.5.en.html' },
+    { title: 'proc_meminfo(5) : la mémoire', url: 'https://manpages.debian.org/trixie/manpages/proc_meminfo.5.en.html' },
+    { title: 'sysctl.d(5) : garder un réglage du noyau', url: 'https://manpages.debian.org/trixie/systemd/sysctl.d.5.en.html' },
+    { title: 'Documentation du noyau : sysfs', url: 'https://docs.kernel.org/filesystems/sysfs.html' },
+    { title: 'null(4) : /dev/null et /dev/zero', url: 'https://manpages.debian.org/trixie/manpages/null.4.en.html' },
+    { title: 'udev(7) : les noms des périphériques', url: 'https://manpages.debian.org/trixie/udev/udev.7.en.html' },
+    { title: 'Référence Debian : périphériques, procfs et tmpfs', url: 'https://www.debian.org/doc/manuals/debian-reference/ch01.en.html' },
+    { title: 'FHS 3.0, copie de Debian : le rôle de /run', url: 'https://www.debian.org/doc/packaging-manuals/fhs/fhs-3.0.html' },
+  ],
+}

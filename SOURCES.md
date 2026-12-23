@@ -1,5 +1,7 @@
 # Sources
 
+Ce fichier couvre la formation **Réseau**. Dans la formation **Linux**, chaque leçon affiche ses sources sous sa fiche (champ `sources` des fichiers de `src/content/linux`).
+
 Les faits et les chiffres du cours s’appuient sur ces documents : spécifications (RFC, normes IEEE), documentations officielles et manuels.
 
 Deux sortes de chiffres restent sans source, et le texte les présente comme tels :
@@ -161,27 +163,6 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://docs.python.org/3/library/http.server.html (python3 -m http.server --bind)
 - https://docs.docker.com/engine/network/port-publishing/ (publication sur 127.0.0.1, réseau commun sans publier de port)
 
-### MTU, fragmentation et le piège du VPN
-- https://www.rfc-editor.org/rfc/rfc791 (IPv4, fragmentation, bit DF)
-- https://www.rfc-editor.org/rfc/rfc879 (MSS TCP)
-- https://www.rfc-editor.org/rfc/rfc1191 (Path MTU Discovery IPv4, ICMP type 3 code 4)
-- https://www.rfc-editor.org/rfc/rfc8201 (Path MTU Discovery IPv6)
-- https://www.rfc-editor.org/rfc/rfc8200 (IPv6 : pas de fragmentation par les routeurs, MTU minimale 1 280)
-- https://www.rfc-editor.org/rfc/rfc4443 (ICMPv6 Packet Too Big)
-- https://www.rfc-editor.org/rfc/rfc4890 (ne pas filtrer Packet Too Big)
-- https://www.rfc-editor.org/rfc/rfc2923 (trous noirs de PMTUD)
-- https://www.rfc-editor.org/rfc/rfc4821 (PLPMTUD, tcp_mtu_probing)
-- https://www.rfc-editor.org/rfc/rfc2516 (PPPoE, MTU 1 492)
-- https://www.rfc-editor.org/rfc/rfc7348 (VXLAN, 50 octets d’en-têtes)
-- https://www.wireguard.com/protocol/ (en-têtes WireGuard : 16 + 16 octets)
-- https://man7.org/linux/man-pages/man8/wg-quick.8.html (MTU automatique : MTU de la route − 80)
-- https://pve.proxmox.com/pve-docs/chapter-pvesdn.html (zones VXLAN du SDN Proxmox)
-- https://man7.org/linux/man-pages/man8/iptables-extensions.8.html (cible TCPMSS, --clamp-mss-to-pmtu)
-- https://wiki.nftables.org/wiki-nftables/index.php/Mangling_packet_headers (maxseg size set rt mtu)
-- https://man7.org/linux/man-pages/man8/ping.8.html (ping -M do -s)
-- https://man7.org/linux/man-pages/man8/tracepath.8.html (pmtu)
-- https://raw.githubusercontent.com/torvalds/linux/master/drivers/net/wireguard/socket.c (paquets WireGuard IPv4 émis sans bit DF)
-
 ## Routage
 
 ### Passerelle par défaut et table de routage
@@ -218,6 +199,27 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.rfc-editor.org/rfc/rfc6598 (100.64.0.0/10, espace partagé des opérateurs, utilisé dans l’exemple)
 - https://www.rfc-editor.org/rfc/rfc4890.txt (types ICMPv6 à laisser passer)
 - https://man7.org/linux/man-pages/man8/traceroute.8.html (sondes -I et -T)
+
+### MTU, fragmentation et le piège du VPN
+- https://www.rfc-editor.org/rfc/rfc791 (IPv4, fragmentation, bit DF)
+- https://www.rfc-editor.org/rfc/rfc879 (MSS TCP)
+- https://www.rfc-editor.org/rfc/rfc1191 (Path MTU Discovery IPv4, ICMP type 3 code 4)
+- https://www.rfc-editor.org/rfc/rfc8201 (Path MTU Discovery IPv6)
+- https://www.rfc-editor.org/rfc/rfc8200 (IPv6 : pas de fragmentation par les routeurs, MTU minimale 1 280)
+- https://www.rfc-editor.org/rfc/rfc4443 (ICMPv6 Packet Too Big)
+- https://www.rfc-editor.org/rfc/rfc4890 (ne pas filtrer Packet Too Big)
+- https://www.rfc-editor.org/rfc/rfc2923 (trous noirs de PMTUD)
+- https://www.rfc-editor.org/rfc/rfc4821 (PLPMTUD, tcp_mtu_probing)
+- https://www.rfc-editor.org/rfc/rfc2516 (PPPoE, MTU 1 492)
+- https://www.rfc-editor.org/rfc/rfc7348 (VXLAN, 50 octets d’en-têtes)
+- https://www.wireguard.com/protocol/ (en-têtes WireGuard : 16 + 16 octets)
+- https://man7.org/linux/man-pages/man8/wg-quick.8.html (MTU automatique : MTU de la route − 80)
+- https://pve.proxmox.com/pve-docs/chapter-pvesdn.html (zones VXLAN du SDN Proxmox)
+- https://man7.org/linux/man-pages/man8/iptables-extensions.8.html (cible TCPMSS, --clamp-mss-to-pmtu)
+- https://wiki.nftables.org/wiki-nftables/index.php/Mangling_packet_headers (maxseg size set rt mtu)
+- https://man7.org/linux/man-pages/man8/ping.8.html (ping -M do -s)
+- https://man7.org/linux/man-pages/man8/tracepath.8.html (pmtu)
+- https://raw.githubusercontent.com/torvalds/linux/master/drivers/net/wireguard/socket.c (paquets WireGuard IPv4 émis sans bit DF)
 
 ### Routage dynamique : OSPF et BGP en bref
 - https://www.rfc-editor.org/rfc/rfc2328 (OSPFv2 : LSA, Dijkstra, HelloInterval 10 s, RouterDeadInterval 40 s)
