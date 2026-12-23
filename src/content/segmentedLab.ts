@@ -1,9 +1,9 @@
-import { Camera, Film, Globe, House, Network, Search, Server, ShieldCheck, Smartphone, Wifi } from 'lucide-react'
+import { Camera, Film, Globe, House, Network, Search, Server, ShieldCheck, Smartphone, Split, Wifi } from 'lucide-react'
 import type { Lesson } from '../lesson/types'
 import { segmentBuild } from './sims/segmentBuild'
 
 const core = ['isp', 'fw', 'sw', 'pc', 'e-fw-isp', 'e-sw-fw', 'e-sw-pc', 'l-pc']
-const withHv = [...core, 'hv', 'ha', 'jelly', 'dns', 'e-sw-hv', 'e-hv-ha', 'e-hv-jelly', 'e-hv-dns']
+const withHv = [...core, 'hv', 'ha', 'proxy', 'jelly', 'dns', 'e-sw-hv', 'e-hv-ha', 'e-hv-proxy', 'e-proxy-jelly', 'e-hv-dns']
 const all = [...withHv, 'ap', 'phone', 'cam', 'e-sw-ap', 'e-ap-phone', 'e-ap-cam']
 
 export const segmentedLab: Lesson = {
@@ -25,7 +25,8 @@ export const segmentedLab: Lesson = {
       { id: 'cam', shape: 'block', at: [-8.5, -2.5], icon: Camera, title: 'Caméra', subtitle: 'VLAN 40', size: 0.7, height: 0.8 },
       { id: 'hv', shape: 'block', at: [0, -4], color: 'lilac', icon: Server, title: 'Hyperviseur', subtitle: '10.0.10.5', height: 1.3 },
       { id: 'ha', shape: 'block', at: [-4, -8], color: 'mint', icon: House, title: 'Home\nAssistant', subtitle: 'VLAN 40', size: 0.8, height: 0.8 },
-      { id: 'jelly', shape: 'block', at: [0, -8], color: 'mint', icon: Film, title: 'Jellyfin', subtitle: 'VLAN 20', size: 0.8, height: 0.8 },
+      { id: 'proxy', shape: 'block', at: [0, -8], color: 'mint', icon: Split, title: 'Reverse\nproxy', subtitle: '10.0.20.20', size: 0.8, height: 0.8 },
+      { id: 'jelly', shape: 'block', at: [0, -12], color: 'mint', icon: Film, title: 'Jellyfin', subtitle: '10.0.20.30', size: 0.8, height: 0.8 },
       { id: 'dns', shape: 'block', at: [4, -8], color: 'mint', icon: Search, title: 'DNS local', subtitle: '10.0.20.53', size: 0.8, height: 0.8 },
     ],
     edges: [
@@ -35,7 +36,8 @@ export const segmentedLab: Lesson = {
       { id: 'e-sw-ap', from: 'sw', to: 'ap' },
       { id: 'e-sw-hv', from: 'sw', to: 'hv' },
       { id: 'e-hv-ha', from: 'hv', to: 'ha', via: [[-4, -4]] },
-      { id: 'e-hv-jelly', from: 'hv', to: 'jelly' },
+      { id: 'e-hv-proxy', from: 'hv', to: 'proxy' },
+      { id: 'e-proxy-jelly', from: 'proxy', to: 'jelly' },
       { id: 'e-hv-dns', from: 'hv', to: 'dns', via: [[4, -4]] },
       { id: 'e-ap-phone', from: 'ap', to: 'phone', via: [[-4.5, 4.5]], style: 'dashed' },
       { id: 'e-ap-cam', from: 'ap', to: 'cam', via: [[-4.5, -2.5]], style: 'dashed' },
@@ -62,7 +64,7 @@ export const segmentedLab: Lesson = {
       show: all,
       states: {
         pc: { badge: 'VLAN 10' },
-        jelly: { badge: '10.0.20.10' },
+        jelly: { badge: '10.0.20.30' },
         phone: { badge: '10.0.30.112' },
         cam: { badge: '10.0.40.21' },
       },
@@ -79,7 +81,7 @@ export const segmentedLab: Lesson = {
       show: withHv,
       focus: ['fw', 'e-sw-fw'],
       labels: [{ id: 'l-sub', node: 'fw', text: 'vlan10 .1 · vlan20 .1 · vlan30 .1 · vlan40 .1', tone: 'code', dx: 0, dy: -105 }],
-      packets: [{ path: ['pc', 'sw', 'fw', 'sw', 'hv', 'jelly', 'hv', 'sw', 'fw', 'sw', 'pc'], kind: 'req', returnKind: 'res', delay: 0, dur: 4 }],
+      packets: [{ path: ['pc', 'sw', 'fw', 'sw', 'hv', 'proxy', 'jelly', 'proxy', 'hv', 'sw', 'fw', 'sw', 'pc'], kind: 'req', returnKind: 'res', delay: 0, dur: 4 }],
       metrics: [
         { label: 'Lien switch ↔ pare-feu', value: 1, unit: 'Gbit/s' },
         { label: 'Passages par paquet inter-VLAN', value: 2, unit: '', highlight: true },
@@ -103,7 +105,7 @@ export const segmentedLab: Lesson = {
       packets: [
         { path: ['pc', 'sw', 'fw'], kind: 'req', delay: 0, dur: 1.4 },
         { path: ['phone', 'ap', 'sw', 'fw'], kind: 'req', delay: 0.5, dur: 1.8 },
-        { path: ['jelly', 'hv', 'sw', 'fw'], kind: 'res', delay: 1, dur: 1.8 },
+        { path: ['jelly', 'proxy', 'hv', 'sw', 'fw'], kind: 'res', delay: 1, dur: 1.8 },
       ],
     },
     {
@@ -113,7 +115,7 @@ export const segmentedLab: Lesson = {
       body: [
         'Sur Proxmox, les VM se branchent sur un pont Linux, `vmbr0`. Coché « VLAN aware », il devient un **VLAN-aware bridge** (pont qui comprend les VLAN) : chaque carte réseau de VM reçoit un tag (`tag=20` pour Jellyfin, `tag=40` pour Home Assistant).',
         'Le pont pose et retire les étiquettes pour les VM, qui ne voient qu’un réseau ordinaire. L’hyperviseur lui-même a son adresse d’admin sur `vmbr0.10`, dans le VLAN 10.',
-        'Deux VM du même VLAN se parlent à travers le pont et le switch sans passer par le pare-feu : Home Assistant pilote la caméra directement, dans le VLAN 40.',
+        'Dans un même VLAN, rien ne passe par le pare-feu : deux VM du même hôte se parlent dans le pont, et Home Assistant joint la caméra par le pont puis le switch.',
       ],
       show: all,
       focus: ['hv', 'ha'],
@@ -147,7 +149,7 @@ export const segmentedLab: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Des VLAN sans règles ne protègent rien : le pare-feu route tout. On part du **default deny** (refus par défaut) entre VLAN, puis on ouvre le strict nécessaire.',
-        'Admin → tout. Tous → DNS `10.0.20.53` port 53. Maison → reverse proxy `10.0.20.20` port 443. IoT → Internet seulement. Le reste est refusé.',
+        'Admin → tout. Tous → DNS `10.0.20.53` port 53. Maison → reverse proxy `10.0.20.20` port 443. IoT → Internet seulement. Attention à cette dernière : une destination « any » ouvre aussi tes autres VLAN. Refuse d’abord IoT → adresses privées (RFC 1918, après l’exception DNS), puis autorise le reste.',
         'Un **stateful firewall** (pare-feu à états) laisse passer d’office les réponses d’une connexion autorisée : pas besoin de règle retour. Mais la caméra ne peut **ouvrir** aucune connexion vers ton PC.',
       ],
       show: all,
@@ -155,7 +157,7 @@ export const segmentedLab: Lesson = {
       labels: [{ id: 'l-rules', node: 'fw', text: '10 → * ✓ · * → .53:53 ✓ · 30 → .20:443 ✓ · 40 → 10 ✗', tone: 'code', dx: 0, dy: -105 }],
       packets: [
         { path: ['cam', 'ap', 'sw', 'fw'], kind: 'err', delay: 0, dur: 1.8, stopAt: 0.97 },
-        { path: ['phone', 'ap', 'sw', 'fw', 'sw', 'hv', 'jelly', 'hv', 'sw', 'fw', 'sw', 'ap', 'phone'], kind: 'req', returnKind: 'res', delay: 1.2, dur: 4.2 },
+        { path: ['phone', 'ap', 'sw', 'fw', 'sw', 'hv', 'proxy', 'jelly', 'proxy', 'hv', 'sw', 'fw', 'sw', 'ap', 'phone'], kind: 'req', returnKind: 'res', delay: 1.2, dur: 4.2 },
       ],
       states: { fw: { badge: '40 → 10 : refusé', status: 'warn' } },
     },
@@ -165,12 +167,12 @@ export const segmentedLab: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Une VM DNS (Unbound, AdGuard Home ou Pi-hole) en `10.0.20.53` répond pour tes noms internes, et relaie le reste vers Internet. Le DHCP de chaque VLAN l’annonce comme serveur DNS.',
-        'Pour les noms internes, utilise le domaine `home.arpa`, réservé exactement à cet usage par la RFC 8375 : `jellyfin.home.arpa`, `hv.home.arpa`. N’invente pas un `.lan` ou un `.local` (ce dernier appartient à mDNS).',
+        'Pour les noms internes, utilise le domaine `home.arpa`, réservé exactement à cet usage par la RFC 8375 : `jellyfin.home.arpa` (qui pointe vers le proxy, `.20`), `hv.home.arpa`. N’invente pas un `.lan` ou un `.local` (ce dernier appartient à mDNS).',
         'Si un service est aussi exposé, le **split-horizon DNS** (DNS à double vue) répond l’adresse interne à l’intérieur et l’adresse publique dehors, pour un même nom.',
       ],
       show: all,
       focus: ['dns'],
-      labels: [{ id: 'l-q', node: 'cam', text: 'A? jellyfin.home.arpa → 10.0.20.10', tone: 'code', dx: 40, dy: -95 }],
+      labels: [{ id: 'l-q', node: 'cam', text: 'A? jellyfin.home.arpa → 10.0.20.20', tone: 'code', dx: 40, dy: -95 }],
       packets: [
         { path: ['cam', 'ap', 'sw', 'fw', 'sw', 'hv', 'dns', 'hv', 'sw', 'fw', 'sw', 'ap', 'cam'], kind: 'hs', delay: 0, dur: 4 },
         { path: ['pc', 'sw', 'fw', 'sw', 'hv', 'dns', 'hv', 'sw', 'fw', 'sw', 'pc'], kind: 'hs', delay: 1.2, dur: 3.4 },
@@ -208,7 +210,7 @@ export const segmentedLab: Lesson = {
       },
       packets: [
         { path: ['pc', 'sw', 'fw', 'isp'], kind: 'req', delay: 0, dur: 1.6 },
-        { path: ['phone', 'ap', 'sw', 'fw', 'sw', 'hv', 'jelly'], kind: 'req', delay: 0.5, dur: 2.4 },
+        { path: ['phone', 'ap', 'sw', 'fw', 'sw', 'hv', 'proxy', 'jelly'], kind: 'req', delay: 0.5, dur: 2.4 },
         { path: ['ha', 'hv', 'sw', 'ap', 'cam'], kind: 'req', delay: 1, dur: 2 },
       ],
     },
@@ -222,7 +224,7 @@ export const segmentedLab: Lesson = {
         question:
           'Ta VM Home Assistant (`tag=40`) n’obtient pas d’adresse, alors que Jellyfin (`tag=20`) marche. Le port du switch vers l’hyperviseur est en « access VLAN 20 ». Que faire ?',
         choices: [
-          'Retirer le tag de la VM Home Assistant',
+          'Retirer le tag de la VM Home Assistant, pour qu’elle suive le VLAN du port',
           'Passer ce port en trunk qui transporte au moins les VLAN 20 et 40',
           'Ajouter une règle de pare-feu de 40 vers 20',
           'Redémarrer le serveur DHCP du VLAN 40',
@@ -253,14 +255,14 @@ export const segmentedLab: Lesson = {
           { text: 'Les VLAN autorisés sur chaque port du pont (`tap100i0` est la carte de la VM 100) :', code: 'bridge vlan show' },
           { text: 'Le tag d’une VM (remplace 100 par son numéro) :', code: 'qm config 100 | grep ^net' },
           { text: 'Les trames taguées qui passent sur la carte physique (remplace `eno1` par la tienne) :', code: 'sudo tcpdump -nn -e -c 20 -i eno1 vlan' },
-          { text: 'Depuis un portable connecté au SSID IoT, essaie de joindre le SSH de l’hyperviseur :', code: 'nc -vz -w 3 10.0.10.5 22' },
+          { text: 'Depuis un portable connecté au SSID IoT, essaie de joindre le SSH de l’hyperviseur (Linux, puis macOS) :', code: 'nc -vz -w 3 10.0.10.5 22\nnc -vz -G 3 10.0.10.5 22' },
           { text: 'Puis vérifie que le DNS local répond quand même :', code: 'dig +short jellyfin.home.arpa' },
         ],
         check: [
           'Le pont contient `bridge-vlan-aware yes` ; `bridge vlan show` liste les VLAN de chaque port, avec `PVID Egress Untagged` sur le VLAN de la VM.',
           '`tcpdump` affiche des lignes `ethertype 802.1Q (0x8100)` suivies de `vlan 20` ou `vlan 40`.',
           'Depuis l’IoT, `nc` échoue au bout de 3 secondes (délai dépassé) : le pare-feu jette la connexion.',
-          '`dig` renvoie `10.0.20.10` : l’exception DNS fonctionne.',
+          '`dig` renvoie `10.0.20.20`, le proxy : l’exception DNS fonctionne.',
         ],
         more: [
           'Dans les journaux du pare-feu, retrouve la ligne de la connexion refusée depuis l’IoT.',
@@ -289,14 +291,14 @@ export const segmentedLab: Lesson = {
             items: [
               'Pont `vmbr0` VLAN-aware, un `tag=` par carte de VM.',
               'Admin de l’hôte sur `vmbr0.10`.',
-              'Même VLAN : les VM se parlent sans passer par le pare-feu.',
+              'Même VLAN, même hôte : le trafic entre VM reste dans le pont.',
             ],
           },
           {
             heading: 'Règles et DNS',
             items: [
               'Refus par défaut entre VLAN, exceptions écrites une à une.',
-              'Tous → DNS local port 53 ; Admin → tout ; IoT → Internet seulement.',
+              'Tous → DNS local port 53 ; Admin → tout ; IoT → Internet seulement (refuse d’abord les adresses privées).',
               'Noms internes en `home.arpa` (RFC 8375).',
             ],
           },

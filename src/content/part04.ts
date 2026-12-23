@@ -4,7 +4,7 @@ import { gateway } from './gateway'
 import { icmp } from './icmp'
 import { interSubnet } from './interSubnet'
 
-/** Partie 4 : Routage. Les leçons de cette partie, dans l’ordre voulu (le tri par niveau est fait par index.ts). */
+/** Partie 4 : Routage. L’ordre des leçons est l’ordre affiché. */
 export const part04 = {
   title: 'Routage',
   tagline: 'Comment un paquet trouve son chemin d’un réseau à l’autre, jusqu’au bout du monde.',

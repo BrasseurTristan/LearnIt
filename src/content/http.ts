@@ -201,8 +201,8 @@ export const httpBasics: Lesson = {
         question:
           '`cloud.example.com` et `media.example.com` sont servis en HTTPS par le même serveur, sur la même IP et le port 443. Comment le serveur sait-il **quel certificat** présenter ?',
         choices: [
-          'Grâce à l’en-tête Host de la requête',
-          'Grâce au SNI, envoyé en clair dans le premier message TLS du client',
+          'Grâce à l’en-tête Host, lu au début de la requête HTTP',
+          'Grâce au SNI, envoyé en clair par le client',
           'Il présente toujours le premier certificat de sa configuration',
           'Grâce à l’adresse IP de destination',
         ],
@@ -235,7 +235,7 @@ export const httpBasics: Lesson = {
           },
           {
             text: 'Deux requêtes dans la même commande : curl réutilise la connexion (keep-alive).',
-            code: 'curl -sv -o /dev/null -o /dev/null https://example.com/ https://example.com/ 2>&1 | grep -iE "connected to|re-?using"',
+            code: 'curl -sv -o /dev/null -o /dev/null https://example.com/ https://example.com/ 2>&1 | grep -iE "connected to|established.*connection to|re-?using"',
           },
           {
             text: 'Le certificat que le serveur présente pour le nom envoyé en SNI (`-servername`).',
@@ -246,7 +246,7 @@ export const httpBasics: Lesson = {
           'Étape 1 : la première ligne reçue est `HTTP/1.1 200 OK`, suivie d’en-têtes comme `Content-Type: text/html`.',
           'Étape 2 : tu vois `> GET / HTTP/1.1` puis `> Host: example.com`, et `< HTTP/1.1 200 OK`.',
           'Étape 3 : `301 -> https://github.com/`.',
-          'Étape 4 : **une seule** ligne `Connected to`, puis une ligne `Re-using existing … connection` pour la seconde requête.',
+          'Étape 4 : **une seule** ligne de connexion (`Connected to`, ou `Established connection to` avec un curl récent), puis une ligne `Re-using existing` ou `Reusing existing` pour la seconde requête.',
           'Étape 5 : un `subject` qui couvre `example.com` et un `issuer`, l’autorité qui l’a signé.',
         ],
         more: [

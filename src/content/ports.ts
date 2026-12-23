@@ -61,7 +61,7 @@ export const ports: Lesson = {
       title: 'Le port de destination',
       badge: 'CONCEPT',
       body: [
-        'TCP et UDP ajoutent un numéro dans leur en-tête : le **port** (numéro de service sur une machine), un entier de 16 bits, de 0 à 65 535.',
+        'Au-dessus d’IP, la couche transport a deux protocoles, TCP et UDP (chacun a sa leçon dans cette partie). Tous deux ajoutent un numéro dans leur en-tête : le **port** (numéro de service sur une machine), un entier de 16 bits, de 0 à 65 535.',
         'Le **destination port** (port de destination) désigne le service visé. Un paquet pour `192.168.1.10:443` va au site web, un paquet pour `192.168.1.10:22` va à SSH. Le système regarde le port et le remet au programme qui l’a réservé.',
         'L’IP est l’adresse de l’immeuble, le port le numéro de l’appartement.',
       ],
@@ -136,7 +136,7 @@ export const ports: Lesson = {
       body: [
         'Un serveur **listen** (écoute) : il réserve un port auprès du système en précisant **sur quelle adresse**. C’est l’opération **bind** (attacher à une adresse).',
         '`0.0.0.0` veut dire « toutes mes adresses IPv4 » (`::` pour IPv6) : le service est joignable depuis le LAN. `127.0.0.1` est le **loopback** (boucle locale) : une adresse qui n’existe qu’à l’intérieur de la machine. Un service attaché là n’est joignable **que depuis le serveur lui-même**.',
-        'C’est ce qu’on veut pour la base de données : seul le site web, sur la même machine, lui parle. Depuis le PC, une connexion au port 5432 reçoit un RST : « connexion refusée ».',
+        'C’est ce qu’on veut pour la base de données : seul le site web, sur la même machine, lui parle. Depuis le PC, le système répond aussitôt « connexion refusée ».',
       ],
       show: all,
       packets: [
@@ -147,7 +147,7 @@ export const ports: Lesson = {
       states: {
         web: { badge: '0.0.0.0:443', status: 'ok' },
         db: { badge: '127.0.0.1:5432', status: 'ok' },
-        srv: { badge: 'RST vers le PC', status: 'warn' },
+        srv: { badge: 'connexion refusée', status: 'warn' },
       },
     },
     {
@@ -156,7 +156,7 @@ export const ports: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Sous Linux, `ss -tulpn` liste les sockets en écoute : **t**cp, **u**dp, **l**istening, **p**rocessus, **n**uméros bruts (sans traduire 22 en « ssh »). Lance-le avec `sudo` pour voir les processus des autres utilisateurs.',
-        'La colonne qui compte est l’adresse locale. `0.0.0.0:443` ou `*:443` : ouvert au réseau. `127.0.0.1:5432` : local seulement. `192.168.1.10:8080` : une seule interface.',
+        'La colonne qui compte est l’adresse locale. `0.0.0.0:443`, `[::]:443` (IPv6) ou `*:443` : ouvert au réseau. `127.0.0.1:5432` : local seulement. `192.168.1.10:8080` : une seule interface.',
         'Sur macOS, l’équivalent est `sudo lsof -nP -iTCP -sTCP:LISTEN` pour TCP, et `sudo lsof -nP -iUDP` pour UDP.',
       ],
       show: all,
@@ -171,8 +171,9 @@ export const ports: Lesson = {
       title: 'Le piège de Docker : publier sur toutes les interfaces',
       badge: 'ASTUCE',
       body: [
-        'Avec Docker, `-p 8080:80` publie le port 80 du conteneur sur **0.0.0.0:8080** de l’hôte : tout le LAN peut l’atteindre. Pour un service d’administration, préfère `-p 127.0.0.1:8080:80`, puis passe par un reverse proxy ou un tunnel SSH.',
-        'Attention : Docker écrit ses propres règles de pare-feu, et un port publié contourne les règles d’`ufw`. Ne compte pas sur `ufw` seul pour cacher un conteneur.',
+        'Avec Docker, `-p 8080:80` publie le port 80 du conteneur sur **0.0.0.0:8080** de l’hôte : tout le LAN peut l’atteindre. Pour un service d’administration, préfère `-p 127.0.0.1:8080:80`, puis passe par un tunnel SSH ou un reverse proxy installé sur l’hôte.',
+        'Si le reverse proxy est lui-même un conteneur, ce `127.0.0.1`, celui de l’hôte, lui est inaccessible : mets les deux conteneurs sur le même réseau Docker, sans publier de port.',
+        'Attention : un port publié par Docker contourne les règles d’`ufw`. Ne compte pas sur lui pour cacher un conteneur.',
       ],
       show: all,
       focus: ['web'],
@@ -191,14 +192,14 @@ export const ports: Lesson = {
         question:
           'Sur ton serveur, `ss -tulpn` affiche `tcp LISTEN 127.0.0.1:3000 … ("grafana"…)`. Depuis ton PC, `curl http://192.168.1.10:3000` répond « Connection refused ». Pourquoi ?',
         choices: [
-          'Le port 3000 est réservé et ne peut pas être utilisé',
-          'Grafana n’écoute que sur la boucle locale : seul le serveur lui-même peut le joindre',
+          'Le port 3000 est inférieur à 49152 : il est réservé, seul root peut y écouter',
+          'Grafana n’écoute que sur la boucle locale du serveur',
           'Il faut utiliser UDP pour le port 3000',
-          'Le PC a choisi un mauvais port source',
+          'Le PC a choisi un port source que le serveur n’accepte pas',
         ],
         answer: 1,
         explanation:
-          '`127.0.0.1:3000` signifie « port 3000, sur l’adresse de boucle locale uniquement ». Un paquet arrivé par l’interface `192.168.1.10` ne trouve aucun socket en écoute : le système répond par un RST. Il faut configurer Grafana pour écouter sur `0.0.0.0` (ou sur `192.168.1.10`). Le port source est choisi par le système et n’y est pour rien.',
+          '`127.0.0.1:3000` signifie « port 3000, sur l’adresse de boucle locale uniquement ». Un paquet arrivé par l’interface `192.168.1.10` ne trouve aucun socket en écoute : le système refuse la connexion. Il faut configurer Grafana pour écouter sur `0.0.0.0` (ou sur `192.168.1.10`). Le port source est choisi par le système et n’y est pour rien.',
       },
     },
     {
@@ -215,18 +216,24 @@ export const ports: Lesson = {
       body: [],
       practice: {
         goal: 'Lister ce qui écoute sur ta machine, puis voir de tes yeux la différence entre écouter sur 127.0.0.1 et sur 0.0.0.0.',
-        needs: ['terminal', 'python3', 'curl', 'une seconde machine du LAN (ou ton téléphone)'],
+        needs: ['terminal', 'python3', 'curl', 'une seconde machine du LAN (ou le navigateur de ton téléphone)'],
         minutes: 15,
         steps: [
           { text: 'Liste les sockets en écoute. Sur Linux :', code: 'sudo ss -tulpn' },
           { text: 'Sur macOS :', code: 'sudo lsof -nP -iTCP -sTCP:LISTEN' },
-          { text: 'Lance un petit serveur web attaché à la boucle locale :', code: 'python3 -m http.server 8000 --bind 127.0.0.1' },
-          { text: 'Depuis la même machine, dans un autre terminal, il répond :', code: 'curl -sI http://127.0.0.1:8000/ | head -1' },
           {
-            text: 'Depuis une autre machine du LAN (remplace par l’IP de la première ; `ip -4 addr` sous Linux, `ipconfig getifaddr en0` sous macOS) :',
-            code: 'curl -sI http://192.168.1.10:8000/ | head -1',
+            text: 'Lance un petit serveur web attaché à la boucle locale. Il publie tout le contenu du dossier indiqué : donne-lui un dossier vide, jamais ton dossier personnel.',
+            code: 'mkdir -p /tmp/test-ports\npython3 -m http.server 8000 --bind 127.0.0.1 --directory /tmp/test-ports',
           },
-          { text: 'Arrête le serveur (Ctrl+C) et relance-le sur toutes les interfaces, puis refais le test depuis l’autre machine :', code: 'python3 -m http.server 8000 --bind 0.0.0.0' },
+          { text: 'Depuis la même machine, dans un autre terminal, il répond :', code: 'curl -sSI http://127.0.0.1:8000/ | head -1' },
+          {
+            text: 'Depuis une autre machine du LAN (remplace par l’IP de la première ; `ip -4 addr` sous Linux, `ipconfig getifaddr en0` sous macOS). Sur un téléphone, ouvre simplement l’adresse dans le navigateur :',
+            code: 'curl -sSI http://192.168.1.10:8000/ | head -1',
+          },
+          {
+            text: 'Arrête le serveur (Ctrl+C) et relance-le sur toutes les interfaces, refais le test depuis l’autre machine, puis arrête-le :',
+            code: 'python3 -m http.server 8000 --bind 0.0.0.0 --directory /tmp/test-ports',
+          },
           {
             text: 'Enfin, regarde tes ports éphémères : les connexions établies et la plage utilisée. Sur Linux :',
             code: 'ss -tn state established | head\ncat /proc/sys/net/ipv4/ip_local_port_range',
@@ -235,7 +242,7 @@ export const ports: Lesson = {
         ],
         check: [
           '`ss` ou `lsof` affichent au moins un service, souvent `sshd` sur `0.0.0.0:22` sous Linux, ou des services système sur `127.0.0.1` sous macOS.',
-          'Attaché à `127.0.0.1`, le serveur répond `HTTP/1.0 200 OK` en local, et l’autre machine obtient `Connection refused`.',
+          'Attaché à `127.0.0.1`, le serveur répond `HTTP/1.0 200 OK` en local, et l’autre machine obtient une erreur `curl: (7) Failed to connect`.',
           'Attaché à `0.0.0.0`, l’autre machine obtient aussi `200 OK` (sur macOS, accepte la fenêtre du pare-feu si elle apparaît).',
           'Les ports locaux de tes connexions sont dans `32768 60999` sous Linux, ou entre `49152` et `65535` sous macOS.',
         ],

@@ -111,9 +111,9 @@ export const udp: Lesson = {
       title: 'Le temps réel n’attend pas',
       badge: 'PROBLÈME',
       body: [
-        'Un appel vidéo envoie une image toutes les 20 ms. Si l’une se perd en TCP, **toutes les suivantes** attendent sa retransmission, même déjà arrivées : c’est le **head-of-line blocking** (blocage en tête de file). L’image se fige, puis tout repart d’un coup.',
-        'Or une image arrivée 200 ms trop tard ne sert plus à rien. Mieux vaut la sauter et masquer le trou. Au-delà de **150 ms** de délai, une conversation devient pénible.',
-        'Le vrai ennemi du temps réel est plutôt le **jitter** (gigue) : la variation du délai d’un paquet à l’autre. Le lecteur l’absorbe avec un **jitter buffer** (tampon de gigue) de quelques dizaines de millisecondes.',
+        'Un appel envoie typiquement un paquet de voix toutes les 20 ms, plus la vidéo. Si l’un se perd en TCP, **tous les suivants** attendent sa retransmission, même déjà arrivés : c’est le **head-of-line blocking** (blocage en tête de file). L’appel se fige, puis tout repart d’un coup.',
+        'Or un paquet arrivé 200 ms trop tard ne sert plus à rien. Mieux vaut le sauter et masquer le trou. Au-delà de **150 ms** de délai, une conversation devient pénible.',
+        'L’autre ennemi est le **jitter** (gigue), la variation du délai d’un paquet à l’autre, absorbée par un **jitter buffer** (tampon de gigue) de quelques dizaines de millisecondes.',
       ],
       show: all,
       focus: ['visio'],
@@ -123,9 +123,9 @@ export const udp: Lesson = {
         { path: toVisio, kind: 'req', delay: 0.6, dur: 1.4 },
         { path: toVisio, kind: 'req', delay: 0.9, dur: 1.4 },
       ],
-      states: { visio: { badge: 'image masquée, on continue', status: 'ok' } },
+      states: { visio: { badge: 'perte masquée, on continue', status: 'ok' } },
       metrics: [
-        { label: 'Une image toutes les', value: 20, unit: 'ms' },
+        { label: 'Un paquet de voix toutes les', value: 20, unit: 'ms' },
         { label: 'Délai tolérable', value: 150, unit: 'ms', highlight: true },
       ],
     },
@@ -135,7 +135,7 @@ export const udp: Lesson = {
       badge: 'CONCEPT',
       body: [
         '**Petites questions** : DNS (port 53), DHCP (67 et 68, l’attribution d’adresses de ta box), NTP (123, l’heure).',
-        '**Temps réel** : la voix et la vidéo, via **RTP** (Real-time Transport Protocol), les jeux en ligne, le streaming en direct.',
+        '**Temps réel** : la voix et la vidéo, via **RTP** (Real-time Transport Protocol), les jeux en ligne. Le direct vidéo diffusé en HLS, lui, passe par HTTP, donc souvent par TCP.',
         '**Tunnels et transports modernes** : WireGuard (port 51820 par convention), et HTTP/3, qui roule sur QUIC en UDP 443.',
         'Dans ton homelab, tu croiseras donc UDP pour le DNS (Pi-hole, AdGuard Home), le DHCP et ton VPN WireGuard. Pense à ouvrir des règles **UDP** et pas seulement TCP.',
       ],
@@ -223,13 +223,16 @@ export const udp: Lesson = {
           { text: 'Sur macOS (remplace `en0` par ton interface si besoin) :', code: "sudo tcpdump -ni en0 'host 1.1.1.1 and port 53'" },
           { text: 'Dans un second terminal, une requête en UDP :', code: 'dig @1.1.1.1 example.com' },
           { text: 'Puis la même, forcée en TCP :', code: 'dig +tcp @1.1.1.1 example.com' },
-          { text: 'Compare les temps affichés par `dig` sur quelques essais :', code: 'for i in 1 2 3; do dig @1.1.1.1 example.com | grep "Query time"; dig +tcp @1.1.1.1 example.com | grep "Query time"; done' },
+          {
+            text: 'Compare la durée totale des deux, sur quelques essais. Ne te fie pas au `Query time` de `dig` : en TCP, son chrono ne démarre qu’une fois la connexion ouverte.',
+            code: 'time dig +short @1.1.1.1 example.com\ntime dig +tcp +short @1.1.1.1 example.com',
+          },
         ],
         check: [
           'En UDP, `tcpdump` affiche **deux lignes** : la question (`A? example.com.`) et la réponse.',
           'En TCP, une dizaine de lignes : `[S]`, `[S.]`, `[.]`, puis la question, la réponse, et les `[F.]` de fermeture.',
           'La ligne `;; SERVER:` de `dig` indique `(UDP)` puis `(TCP)` (selon la version de `dig`).',
-          'Le `Query time` en TCP est en général plus long d’environ un aller-retour.',
+          'La durée totale (`real` sous bash, `total` sous zsh) est en général plus longue en TCP, d’environ un aller-retour.',
         ],
         more: [
           'Sur Linux, `ss -ulpn` liste les programmes qui écoutent en UDP : repères-tu un résolveur local ou un client DHCP ?',
@@ -257,7 +260,7 @@ export const udp: Lesson = {
             heading: 'Quand le préférer',
             items: [
               'Petites questions : DNS (53), DHCP (67/68), NTP (123).',
-              'Temps réel : voix, vidéo (RTP), jeux, direct.',
+              'Temps réel : appels voix et vidéo (RTP), jeux.',
               'Tunnels et transports modernes : WireGuard (51820), QUIC / HTTP/3 (443).',
             ],
           },
@@ -280,7 +283,7 @@ export const udp: Lesson = {
         questions: [
           {
             q: 'Pourquoi un appel vidéo souffre-t-il en TCP sur un lien qui perd des paquets ?',
-            a: 'Chaque perte bloque toutes les images suivantes jusqu’à sa retransmission (head-of-line blocking). L’image se fige, alors qu’une image perdue aurait simplement pu être sautée.',
+            a: 'Chaque perte bloque tous les paquets suivants jusqu’à sa retransmission (head-of-line blocking). L’appel se fige, alors qu’un paquet perdu aurait simplement pu être sauté.',
           },
           {
             q: 'Pourquoi le DNS utilise-t-il UDP par défaut ?',

@@ -154,7 +154,7 @@ export const arp: Lesson = {
       body: [
         'ARP n’a aucune authentification : n’importe qui peut répondre, ou s’annoncer, à la place d’un autre. C’est l’**ARP spoofing** (usurpation ARP) : l’intrus annonce « `192.168.1.1` est à **ma** MAC », et ton PC lui confie tout son trafic vers Internet.',
         'L’intrus relaie ensuite vers la vraie box pour rester discret : il est devenu un **man-in-the-middle** (homme du milieu), qui lit et peut modifier tout ce qui n’est pas chiffré.',
-        'Les parades : le chiffrement de bout en bout (HTTPS, SSH) rend l’écoute inutile ; un switch manageable peut filtrer les réponses ARP mensongères (fonction Dynamic ARP Inspection) ; et les appareils douteux, objets connectés ou invités, vont dans leur propre VLAN.',
+        'Les parades : le chiffrement de bout en bout (HTTPS, SSH) rend l’écoute inutile ; certains switchs manageables filtrent les réponses ARP mensongères (fonction Dynamic ARP Inspection) ; et les appareils douteux, objets connectés ou invités, vont dans leur propre VLAN.',
       ],
       show: all,
       labels: [{ id: 'a-spoof', node: 'intrus', text: '« 192.168.1.1 is-at MAC de l’intrus »', tone: 'danger', dy: -90 }],
@@ -184,7 +184,7 @@ export const arp: Lesson = {
         ],
         answer: 1,
         explanation:
-          '`8.8.8.8` est hors de `192.168.1.0/24` : le paquet ira à la passerelle, c’est donc la MAC de `192.168.1.1` qu’il faut connaître. La question part en broadcast, puisque le PC ne connaît pas encore la MAC de la box. Le dernier choix est le piège : ARP sert bien pour aller sur Internet, mais seulement pour trouver le premier saut.',
+          '`8.8.8.8` est hors de `192.168.1.0/24` : le paquet ira à la passerelle, c’est donc la MAC de `192.168.1.1` qu’il faut connaître. La question part en broadcast, puisque le PC ne connaît pas encore la MAC de la box. Le piège est de croire qu’ARP ne sert pas pour Internet : il sert bien, mais seulement à trouver le premier saut.',
       },
     },
     {

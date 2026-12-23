@@ -20,8 +20,8 @@ export const vlan: Lesson = {
     nodes: [
       { id: 'pc', shape: 'laptop', at: [-5, 5] },
       { id: 'srv', shape: 'block', at: [0, 5], color: 'lilac', icon: Server, title: 'Proxmox', subtitle: '192.168.10.10', height: 1.4 },
-      { id: 'cam', shape: 'block', at: [-5, 0], icon: Cctv, title: 'Caméra', subtitle: '192.168.20.31', size: 0.9, height: 0.8 },
-      { id: 'phone', shape: 'block', at: [-5, -5], icon: Smartphone, title: 'Invité', subtitle: '192.168.30.57', size: 0.9, height: 0.8 },
+      { id: 'cam', shape: 'block', at: [-5, 0], icon: Cctv, title: 'Caméra', subtitle: '192.168.40.31', size: 0.9, height: 0.8 },
+      { id: 'phone', shape: 'block', at: [-5, -5], icon: Smartphone, title: 'Invité', subtitle: '192.168.50.57', size: 0.9, height: 0.8 },
       { id: 'ap', shape: 'block', at: [0, -5], icon: Wifi, title: 'Borne Wi-Fi', size: 0.9, height: 0.9 },
       { id: 'sw', shape: 'block', at: [0, 0], color: 'sky', icon: Network, title: 'Switch', subtitle: 'manageable', height: 0.7 },
       { id: 'rt', shape: 'block', at: [5, 0], color: 'amber', icon: Router, title: 'Routeur', height: 1.1 },
@@ -69,14 +69,14 @@ export const vlan: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un **VLAN** (Virtual LAN, réseau local virtuel) découpe un switch en plusieurs switchs logiques étanches. Chaque VLAN porte un numéro et forme **son propre domaine de diffusion**, avec en général son propre sous-réseau IP.',
-        'Dans cet exemple : VLAN 10 pour les serveurs et ton PC (`192.168.10.0/24`), VLAN 20 pour l’IoT (`192.168.20.0/24`), VLAN 30 pour les invités (`192.168.30.0/24`).',
-        'Le broadcast de la caméra ne sort plus du VLAN 20 ; ton PC parle toujours au serveur, puisqu’ils sont dans le même VLAN.',
+        'Dans cet exemple : VLAN 10 Admin pour ton PC et l’interface de Proxmox (`192.168.10.0/24`), VLAN 40 pour l’IoT (`192.168.40.0/24`), VLAN 50 pour les invités (`192.168.50.0/24`).',
+        'Le broadcast de la caméra ne sort plus du VLAN 40 ; ton PC parle toujours à Proxmox, puisqu’ils sont dans le même VLAN.',
       ],
       show: lan,
       states: {
         srv: { badge: 'VLAN 10' },
-        cam: { badge: 'VLAN 20' },
-        phone: { badge: 'VLAN 30' },
+        cam: { badge: 'VLAN 40' },
+        phone: { badge: 'VLAN 50' },
         sw: { badge: '3 switchs logiques', status: 'ok' },
       },
       packets: [
@@ -91,13 +91,13 @@ export const vlan: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un appareil ordinaire ignore tout des VLAN. On le branche sur un **access port** (port d’accès) : un port qui appartient à **un seul** VLAN.',
-        'Les trames y circulent **untagged** (non étiquetées), comme sur n’importe quel switch. C’est le switch qui retient que tout ce qui entre par ce port appartient au VLAN 20, grâce au **PVID** (Port VLAN ID, VLAN par défaut du port).',
-        'Sur la plupart des switchs pour homelab, l’interface montre une grille : pour chaque port et chaque VLAN, une case `U` (untagged), `T` (tagged) ou vide.',
+        'Les trames y circulent **untagged** (non étiquetées). Le switch range tout ce qui entre dans le VLAN indiqué par le **PVID** (Port VLAN ID, VLAN par défaut du port).',
+        'Souvent, l’interface montre une grille : par port et par VLAN, une case `U` (untagged), `T` (tagged) ou vide. Piège : sur certains switchs d’entrée de gamme, le PVID se règle **dans un autre menu**. Un port en `U` sur le VLAN 40 dont le PVID est resté à 1 envoie ce qu’il reçoit dans le VLAN 1.',
       ],
       show: wired,
       focus: ['cam', 'e-cam-sw'],
       labels: [
-        { id: 'l-acc-cam', node: 'cam', text: 'port 3 · access VLAN 20', tone: 'code', dy: 80 },
+        { id: 'l-acc-cam', node: 'cam', text: 'port 3 · access VLAN 40', tone: 'code', dy: 80 },
         { id: 'l-acc-srv', node: 'srv', text: 'port 2 · access VLAN 10', tone: 'code', dy: 90 },
       ],
       packets: [{ path: ['cam', 'sw'], kind: 'req', delay: 0, dur: 1 }],
@@ -114,8 +114,8 @@ export const vlan: Lesson = {
       show: routed,
       focus: ['e-sw-rt'],
       labels: [
-        { id: 'l-tag', at: [2.5, -2], text: 'dst MAC · src MAC · 8100 · VID 20 · 0800 · IP…', tone: 'code' },
-        { id: 'l-trunk', at: [2.5, 2.2], text: 'trunk · 10, 20, 30 tagged', tone: 'note' },
+        { id: 'l-tag', at: [2.5, -2], text: 'dst MAC · src MAC · 8100 · VID 40 · 0800 · IP…', tone: 'code' },
+        { id: 'l-trunk', at: [2.5, 2.2], text: 'trunk · 10, 40, 50 tagged', tone: 'note' },
       ],
       packets: [
         { path: ['cam', 'sw', 'rt'], kind: 'req', delay: 0, dur: 1.8 },
@@ -149,13 +149,13 @@ export const vlan: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Deux VLAN sont deux réseaux : pour aller de l’un à l’autre, il faut **router**. Pas besoin d’un câble par VLAN : le **router-on-a-stick** (routeur sur un bâton) n’a qu’un câble, en trunk.',
-        'Le routeur y crée une **subinterface** (sous-interface) par VLAN, par exemple `eth0.10` en `192.168.10.1/24` et `eth0.20` en `192.168.20.1/24`. Chacune est la passerelle par défaut de son VLAN.',
-        'Le paquet de ton PC vers la caméra monte sur le trunk étiqueté 10 et redescend étiqueté 20 : il traverse **deux fois** le même câble. Un switch de niveau 3, qui route lui-même, évite ce détour quand le trafic entre VLAN est lourd.',
+        'Le routeur y crée une **subinterface** (sous-interface) par VLAN, par exemple `eth0.10` en `192.168.10.1/24` et `eth0.40` en `192.168.40.1/24`. Chacune est la passerelle par défaut de son VLAN.',
+        'Le paquet de ton PC vers la caméra monte sur le trunk étiqueté 10 et redescend étiqueté 40 : il traverse **deux fois** le même câble. Un switch de niveau 3, qui route lui-même, évite ce détour quand le trafic entre VLAN est lourd.',
       ],
       show: routed,
       labels: [
         { id: 'l-sub10', node: 'rt', text: 'eth0.10 · 192.168.10.1', tone: 'code', dy: 80 },
-        { id: 'l-sub20', node: 'rt', text: 'eth0.20 · 192.168.20.1', tone: 'code', dy: 112 },
+        { id: 'l-sub20', node: 'rt', text: 'eth0.40 · 192.168.40.1', tone: 'code', dy: 112 },
       ],
       packets: [{ path: ['pc', 'sw', 'rt', 'sw', 'cam'], kind: 'req', delay: 0, dur: 3 }],
       metrics: [{ label: 'Passages sur le trunk', value: 2, unit: '', highlight: true }],
@@ -166,7 +166,7 @@ export const vlan: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Si le routeur route tout entre les VLAN, tu as simplement rallongé le chemin : la caméra joint toujours ton serveur, via la passerelle. L’isolation vient des **règles de pare-feu** du routeur.',
-        'Un jeu de règles typique pour un homelab : les invités sortent vers Internet et c’est tout ; l’IoT ne sort nulle part sauf vers ce dont il a besoin ; ton VLAN de confiance peut ouvrir des connexions vers les autres, mais pas l’inverse.',
+        'Un jeu de règles typique pour un homelab : les invités sortent vers Internet et c’est tout, DHCP et DNS du routeur mis à part ; l’IoT ne sort nulle part sauf vers ce dont il a besoin ; ton VLAN de confiance peut ouvrir des connexions vers les autres, mais pas l’inverse.',
       ],
       show: all,
       states: { rt: { badge: 'règles par VLAN', status: 'ok' } },
@@ -181,14 +181,32 @@ export const vlan: Lesson = {
       title: 'Un SSID par VLAN',
       badge: 'CONCEPT',
       body: [
-        'Une borne Wi-Fi d’entreprise ou de homelab, reliée au switch **en trunk**, peut diffuser plusieurs réseaux. Chaque **SSID** (nom de réseau Wi-Fi) est associé à un VLAN : « Maison » → 10, « Objets » → 20, « Invités » → 30.',
-        'La borne étiquette les trames de chaque SSID avant de les envoyer au switch : le téléphone de l’invité atterrit dans le VLAN 30 sans rien savoir des VLAN.',
+        'Une borne Wi-Fi d’entreprise ou de homelab, reliée au switch **en trunk**, peut diffuser plusieurs réseaux. Chaque **SSID** (nom de réseau Wi-Fi) est associé à un VLAN : « Objets » → 40, « Invités » → 50, et « Maison » → 30, à ajouter au trunk.',
+        'La borne étiquette les trames de chaque SSID avant de les envoyer au switch : le téléphone de l’invité atterrit dans le VLAN 50 sans rien savoir des VLAN.',
         'Chaque SSID ajoute ses balises sur le canal radio : on se limite en général à trois ou quatre.',
       ],
       show: all,
       focus: ['ap', 'e-ap-sw'],
-      labels: [{ id: 'l-ssid', node: 'ap', text: 'SSID Invités → VLAN 30', tone: 'code', dy: 80 }],
+      labels: [{ id: 'l-ssid', node: 'ap', text: 'SSID Invités → VLAN 50', tone: 'code', dy: 80 }],
       packets: [{ path: ['phone', 'ap', 'sw', 'rt', 'net'], kind: 'req', delay: 0, dur: 2.6 }],
+    },
+    {
+      short: 'Garder l’accès',
+      title: 'Passer aux VLAN sans s’enfermer dehors',
+      badge: 'ASTUCE',
+      body: [
+        'Au départ, l’administration du switch et celle de Proxmox sont en général dans le VLAN 1. Retire-le trop tôt, et tu perds l’accès aux deux.',
+        'Avance dans cet ordre : crée le VLAN 10, mets ton PC sur un port access de ce VLAN, déplaces-y l’administration du switch, **vérifie que tu l’ouvres**, et seulement ensuite retire le VLAN 1.',
+        'Si le port de Proxmox devient un trunk où le VLAN 10 est étiqueté, l’adresse de l’hôte doit passer sur `vmbr0.10`. Garde un écran et un clavier branchés dessus pendant l’opération.',
+      ],
+      show: routed,
+      focus: ['sw', 'srv'],
+      states: { sw: { badge: 'admin : VLAN 10', status: 'ok' }, srv: { badge: 'hôte sur vmbr0.10', status: 'ok' } },
+      labels: [{ id: 'l-order', node: 'pc', text: 'tester le VLAN 10, puis retirer le VLAN 1', tone: 'code', dy: -70 }],
+      packets: [
+        { path: ['pc', 'sw', 'pc'], kind: 'req', returnKind: 'res', delay: 0, dur: 1.2 },
+        { path: ['pc', 'sw', 'srv', 'sw', 'pc'], kind: 'req', returnKind: 'res', delay: 1.4, dur: 2 },
+      ],
     },
     {
       short: 'Quiz',
@@ -198,16 +216,16 @@ export const vlan: Lesson = {
       show: all,
       quiz: {
         question:
-          'Ton serveur Proxmox héberge une VM dans le VLAN 10 et un conteneur dans le VLAN 20, avec une seule carte réseau. Comment régler le port du switch où il est branché ?',
+          'Ton hôte Proxmox, administré dans le VLAN 10, héberge une VM dans le VLAN 20 et un conteneur dans le VLAN 40, avec une seule carte réseau. Comment régler le port du switch où il est branché ?',
         choices: [
-          'Access VLAN 10 : le serveur est dans le VLAN des serveurs',
-          'Trunk avec les VLAN 10 et 20 étiquetés, et un pont « VLAN aware » côté Proxmox',
+          'Access VLAN 10 : l’hôte y est administré, et il transmet le reste à ses VM',
+          'Trunk, avec les VLAN 10, 20 et 40 étiquetés',
           'Access VLAN 1, puis Proxmox trie les trames lui-même',
-          'Deux ports en access, puisqu’il y a deux VLAN, avec le même câble',
+          'Trois ports en access, un par VLAN, avec le même câble',
         ],
         answer: 1,
         explanation:
-          'Un seul câble qui transporte deux VLAN, c’est un **trunk**. Côté Proxmox, le pont `vmbr0` passe en « VLAN aware » et chaque carte virtuelle reçoit son tag (10 ou 20). En access VLAN 10, les trames du VLAN 20 n’atteindraient jamais le conteneur.',
+          'Un seul câble qui transporte plusieurs VLAN, c’est un **trunk**. Côté Proxmox, le pont `vmbr0` passe en « VLAN aware », chaque carte virtuelle reçoit son tag (20 ou 40), et l’adresse de l’hôte passe sur `vmbr0.10` : sans ça, elle resterait sans étiquette et tu perdrais l’accès. En access VLAN 10, les trames des VLAN 20 et 40 n’atteindraient jamais l’hôte.',
       },
     },
     {
@@ -262,6 +280,7 @@ export const vlan: Lesson = {
               '**Access** : un seul VLAN, trames sans tag (untagged) ; pour les appareils ordinaires.',
               '**Trunk** : plusieurs VLAN, trames étiquetées (tagged) ; vers routeur, switch, borne Wi-Fi, hyperviseur.',
               '**VLAN natif** : où vont les trames sans tag sur un trunk ; identique des deux côtés.',
+              'Port access : case `U` sur son VLAN, et PVID sur ce même VLAN.',
             ],
           },
           {
@@ -285,6 +304,7 @@ export const vlan: Lesson = {
             items: [
               'VLAN natif différent aux deux bouts : les VLAN fuient l’un dans l’autre.',
               'Laisser des appareils dans le VLAN 1 par défaut.',
+              'Retirer le VLAN 1 avant d’avoir testé l’accès d’administration dans le nouveau VLAN.',
               'Oublier d’ajouter un nouveau VLAN au trunk : le réseau existe, mais n’atteint pas le routeur.',
               'Confondre le « trunk » VLAN avec le « trunk » de certains constructeurs, qui désigne une agrégation de liens.',
             ],

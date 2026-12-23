@@ -228,16 +228,16 @@ export const mtu: Lesson = {
       show: all,
       quiz: {
         question:
-          'À travers ton VPN, `ssh nas` s’ouvre et `ls` répond. Mais `cat` d’un gros fichier se fige, et `ping -M do -s 1472` vers le NAS échoue alors que `-s 1300` passe. Quelle est la cause la plus probable ?',
+          'À travers ton VPN (`wg0` à 1 420), `ssh nas` s’ouvre et `ls` répond. Mais `cat` d’un gros fichier se fige, et `ping -M do -s 1392` vers le NAS échoue alors que `-s 1200` passe. Quelle est la cause la plus probable ?',
         choices: [
-          'Le service SSH du NAS est surchargé',
-          'Des paquets trop gros pour le tunnel sont jetés, et l’ICMP qui devait prévenir n’arrive pas',
+          'Le service SSH du NAS est surchargé et n’arrive plus à lire le fichier assez vite',
+          'Les paquets trop gros pour le chemin sont jetés en silence',
           'Le DNS ne résout plus le nom `nas`',
-          'Le port 22 est bloqué par le pare-feu',
+          'Le port 22 est bloqué par le pare-feu dans le sens du retour',
         ],
         answer: 1,
         explanation:
-          'Les petits paquets passent (connexion, `ls`), les gros non : c’est la signature d’un problème de MTU. Le DNS et le port 22 fonctionnent, sinon la connexion ne s’ouvrirait pas. Baisse la MTU du tunnel, active le MSS clamping, et laisse passer l’ICMP « Fragmentation Needed ».',
+          'Les petits paquets passent (connexion, `ls`), les gros non : c’est la signature d’un problème de MTU. Dans un tunnel sain à 1 420, `-s 1392` passerait (1 392 + 28 = 1 420). L’ICMP qui devait prévenir l’émetteur n’arrive pas. Le DNS et le port 22 fonctionnent, sinon la connexion ne s’ouvrirait pas. Baisse la MTU du tunnel, active le MSS clamping, et laisse passer l’ICMP « Fragmentation Needed ».',
       },
     },
     {
@@ -266,10 +266,10 @@ export const mtu: Lesson = {
             code: 'tracepath -n 1.1.1.1',
           },
           {
-            text: 'Le MSS annoncé dans les SYN : capture-les pendant une requête HTTPS (sur macOS, remplace `any` par `en0`).',
-            code: "sudo tcpdump -ni any -c 2 'tcp[tcpflags] & tcp-syn != 0 and port 443'",
+            text: 'Le MSS annoncé dans les SYN : capture-les pendant une requête HTTPS (sur macOS, remplace `any` par `en0`). Ce filtre ne voit que l’IPv4, d’où le `-4` de la commande suivante.',
+            code: "sudo tcpdump -ni any -c 2 'tcp[tcpflags] & tcp-syn != 0 and port 443 and host example.com'",
           },
-          { text: 'Dans un second terminal :', code: 'curl -s -o /dev/null https://example.com/' },
+          { text: 'Dans un second terminal :', code: 'curl -4 -s -o /dev/null https://example.com/' },
           {
             text: 'Si tu as un tunnel WireGuard actif sous Linux, sa MTU, puis un ping DF qui remplit exactement le tunnel (remplace l’adresse par celle de l’autre bout) :',
             code: 'ip link show wg0\nping -c 3 -M do -s 1392 10.8.0.1',

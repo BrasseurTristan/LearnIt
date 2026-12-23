@@ -12,6 +12,12 @@ describe('DHCP du homelab', () => {
   it('réussit aussi avec une grande plage et un bail court', () => {
     expect(run('big', '1h', 'reserved').pass).toBe(true)
   })
+  it('réussit avec un bail de 7 jours et 100 adresses, mais prévient que ça ne durera pas', () => {
+    const r = run('big', '7j', 'reserved')
+    expect(r.pass).toBe(true)
+    expect(r.insight).toContain('quatrième jour')
+    expect(run('big', '24h', 'reserved').insight).not.toContain('quatrième jour')
+  })
   it('échoue si la plage couvre les adresses posées à la main (.2 et .10)', () => {
     const r = run('all', '24h', 'reserved')
     expect(r.checks[0].ok).toBe(false)

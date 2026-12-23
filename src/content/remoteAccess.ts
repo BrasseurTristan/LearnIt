@@ -98,11 +98,11 @@ export const remoteAccess: Lesson = {
       body: [
         'Le **jump host** (hôte de rebond), qu’on appelle aussi bastion, est une petite VM qui ne fait qu’une chose : recevoir tes connexions SSH et te laisser rebondir vers les autres machines.',
         'Les serveurs n’acceptent le SSH **que** depuis le bastion. Un seul point à surveiller, à durcir, à journaliser. Avec OpenSSH, le rebond est natif : `ssh -J bastion srv`.',
-        'L’interface web de l’hyperviseur reste joignable depuis le VLAN Admin, ou à travers un tunnel SSH par le bastion : jamais directement depuis le VPN ni depuis Internet.',
+        'L’interface web de l’hyperviseur reste joignable depuis le VLAN Admin, ou à travers un tunnel SSH par le bastion (`ssh -L 8006:10.0.10.5:8006 bastion`, puis `https://localhost:8006`) : jamais directement depuis le VPN ni depuis Internet.',
       ],
       show: inside,
       focus: ['bastion'],
-      labels: [{ id: 'l-jump', node: 'bastion', text: 'ssh -J admin@10.0.10.22 admin@10.0.20.10', tone: 'code', dx: 0, dy: -100 }],
+      labels: [{ id: 'l-jump', node: 'bastion', text: 'ssh -J admin@10.0.10.22 admin@10.0.20.30', tone: 'code', dx: 0, dy: -100 }],
       packets: [
         { path: ['me', 'isp', 'fw', 'bastion', 'srv', 'bastion', 'fw', 'isp', 'me'], kind: 'req', returnKind: 'res', delay: 0, dur: 3.4 },
         { path: ['me', 'isp', 'fw'], kind: 'err', delay: 1.6, dur: 1.2, stopAt: 0.97 },
@@ -115,7 +115,7 @@ export const remoteAccess: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Avec la **public key authentication** (authentification par clé publique), ta clé privée ne quitte jamais ton portable ; le serveur ne garde que la clé publique, dans `~/.ssh/authorized_keys`. Rien à deviner, rien à réutiliser ailleurs.',
-        'Génère une clé `ed25519`, protégée par une phrase de passe, puis interdis tout le reste dans `/etc/ssh/sshd_config` : `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`.',
+        'Génère une clé `ed25519`, protégée par une phrase de passe, puis interdis tout le reste dans `/etc/ssh/sshd_config` : `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`. Sur Proxmox, garde `PermitRootLogin prohibit-password` (root par clé seulement) : un cluster se sert de SSH entre ses nœuds.',
         'Préfère `ProxyJump` (`-J`) à `ForwardAgent` : avec le transfert d’agent, quelqu’un qui contrôle le bastion pourrait utiliser ta clé pendant que tu es connecté.',
       ],
       show: inside,
@@ -130,7 +130,7 @@ export const remoteAccess: Lesson = {
       body: [
         'La **two-factor authentication** (authentification à deux facteurs) exige quelque chose que tu sais ou possèdes **en plus** : un portable volé avec la clé SSH ne suffit plus.',
         'Pour l’interface de l’hyperviseur, active le **TOTP** (Time-based One-Time Password, code à usage unique basé sur l’heure) : 6 chiffres qui changent toutes les 30 secondes, dans une application d’authentification. Proxmox gère aussi les clés matérielles WebAuthn.',
-        'Pour SSH, une clé matérielle FIDO2 fait office de second facteur : `ssh-keygen -t ed25519-sk` crée une clé qui exige d’appuyer sur la clé USB à chaque connexion.',
+        'Pour SSH, une clé matérielle FIDO2 fait office de second facteur : `ssh-keygen -t ed25519-sk` crée une clé qui exige d’appuyer sur la clé USB à chaque connexion. Sur macOS, il faut le SSH de Homebrew (`brew install openssh`).',
       ],
       show: inside,
       focus: ['hv'],
@@ -178,14 +178,14 @@ export const remoteAccess: Lesson = {
       quiz: {
         question: 'Laquelle de ces configurations d’accès distant est la plus sûre ?',
         choices: [
-          'Port 8006 redirigé vers Proxmox, avec un mot de passe long',
+          'Port 8006 redirigé vers Proxmox, avec un mot de passe long, unique et changé tous les mois',
           'SSH redirigé sur le port 2222 au lieu de 22, mot de passe autorisé',
-          'Seul WireGuard ouvert ; le VPN ne joint que le bastion ; SSH par clés uniquement ; TOTP sur l’interface web',
+          'WireGuard seul ouvert, puis bastion, SSH par clés et TOTP',
           'Tout ouvert, mais avec fail2ban qui bannit après 5 échecs',
         ],
         answer: 2,
         explanation:
-          'Changer de port réduit le bruit mais ne protège rien, et fail2ban n’arrête ni une faille ni un mot de passe volé. Seule la réponse 3 empile des barrières indépendantes : un port muet, un point d’entrée unique, des clés, un second facteur.',
+          'Changer de port réduit le bruit mais ne protège rien, et fail2ban n’arrête ni une faille ni un mot de passe volé. Seule la combinaison WireGuard, bastion, clés et TOTP empile des barrières indépendantes : un port muet, un point d’entrée unique, des clés, un second facteur.',
       },
     },
     {
@@ -202,16 +202,20 @@ export const remoteAccess: Lesson = {
           { text: 'Copie la clé publique sur le bastion (adresses de cet exemple) :', code: 'ssh-copy-id -i ~/.ssh/id_ed25519.pub admin@10.0.10.22' },
           {
             text: 'Décris le rebond dans `~/.ssh/config` :',
-            code: 'Host bastion\n  HostName 10.0.10.22\n  User admin\n\nHost srv\n  HostName 10.0.20.10\n  User admin\n  ProxyJump bastion',
+            code: 'Host bastion\n  HostName 10.0.10.22\n  User admin\n\nHost srv\n  HostName 10.0.20.30\n  User admin\n  ProxyJump bastion',
           },
           { text: 'Copie aussi la clé sur le serveur (à travers le bastion), puis connecte-toi :', code: 'ssh-copy-id srv\nssh srv' },
-          { text: 'Sur chaque machine, après avoir désactivé les mots de passe, vérifie la config effective :', code: 'sudo sshd -T | grep -Ei "passwordauthentication|kbdinteractive|permitrootlogin"' },
+          {
+            text: 'Garde cette session ouverte. Sur chaque VM (Debian, Ubuntu), coupe les mots de passe ; sur Proxmox, remplace le dernier `no` par `prohibit-password` :',
+            code: "printf 'PasswordAuthentication no\\nKbdInteractiveAuthentication no\\nPermitRootLogin no\\n' | sudo tee /etc/ssh/sshd_config.d/00-durcir.conf\nsudo sshd -t && sudo systemctl reload ssh",
+          },
+          { text: 'Vérifie la config effective, puis qu’une **nouvelle** connexion par clé passe toujours :', code: 'sudo sshd -T | grep -Ei "passwordauthentication|kbdinteractive|permitrootlogin"' },
           { text: 'Depuis ton portable, force une tentative par mot de passe :', code: 'ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password bastion' },
-          { text: 'Sur le bastion, les connexions du jour (Debian, Proxmox) :', code: 'sudo journalctl -u ssh --since today | grep -E "Accepted|Failed"' },
+          { text: 'Sur le bastion, les connexions du jour (Debian, Ubuntu) :', code: 'sudo journalctl -u ssh --since today | grep -E "Accepted|Failed"' },
         ],
         check: [
-          '`ssh srv` t’ouvre un shell sur `10.0.20.10` sans jamais te demander de mot de passe de compte (seulement la phrase de passe de la clé, ou rien si l’agent la garde).',
-          '`sshd -T` affiche `passwordauthentication no`, `kbdinteractiveauthentication no` et `permitrootlogin no`.',
+          '`ssh srv` t’ouvre un shell sur `10.0.20.30` sans jamais te demander de mot de passe de compte (seulement la phrase de passe de la clé, ou rien si l’agent la garde).',
+          '`sshd -T` affiche `passwordauthentication no`, `kbdinteractiveauthentication no` et `permitrootlogin no` (sur Proxmox : `without-password`, l’ancien nom de `prohibit-password`).',
           'La tentative par mot de passe échoue aussitôt avec `Permission denied (publickey).`',
           'Le journal montre `Accepted publickey for admin from …` pour tes connexions.',
         ],
@@ -241,7 +245,7 @@ export const remoteAccess: Lesson = {
             heading: 'sshd_config',
             items: [
               '`PasswordAuthentication no` et `KbdInteractiveAuthentication no`.',
-              '`PermitRootLogin no`.',
+              '`PermitRootLogin no` (`prohibit-password` sur Proxmox).',
               'Clés `ed25519` avec phrase de passe ; `ProxyJump` plutôt que `ForwardAgent`.',
             ],
           },

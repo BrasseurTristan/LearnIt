@@ -54,8 +54,8 @@ export const gateway: Lesson = {
   objectives: [
     { text: 'Lire la table de routage d’une machine', atStep: 2 },
     { text: 'Le rôle de la passerelle par défaut et du prochain saut', atStep: 3 },
-    { text: 'Choisir une route : le plus long préfixe, puis la métrique', atStep: 6 },
-    { text: 'Reconnaître une passerelle absente, fausse, ou une boucle', atStep: 7 },
+    { text: 'Choisir une route : le plus long préfixe, puis la métrique', atStep: 7 },
+    { text: 'Reconnaître une passerelle absente, fausse, ou une boucle', atStep: 8 },
   ],
   steps: [
     {
@@ -118,7 +118,7 @@ export const gateway: Lesson = {
       badge: 'CONCEPT',
       body: [
         'La box a aussi sa table, plus fournie : une route connectée par interface (`192.168.1.0/24` côté maison, son réseau côté fibre) et une route par défaut vers le routeur de l’opérateur.',
-        'Dans ton homelab, ajoute un **routeur du lab** devant un réseau `10.0.10.0/24`. La box ne connaît pas ce réseau : il lui faut une troisième ligne, `10.0.10.0/24 via 192.168.1.2`. Ce genre de route tapée à la main est le sujet de la leçon suivante.',
+        'Dans ton homelab, ajoute un **routeur du lab** devant un réseau `10.0.10.0/24`. La box ne connaît pas ce réseau : il lui faut une troisième ligne, `10.0.10.0/24 via 192.168.1.2`. On détaille ces routes tapées à la main dans la leçon « Router entre sous-réseaux ».',
       ],
       show: all,
       labels: [
@@ -128,6 +128,23 @@ export const gateway: Lesson = {
       ],
       packets: [{ path: ['pc', 'sw', 'box', 'sw', 'r2', 'srv'], kind: 'req', delay: 0, dur: 2.6 }],
       states: { r2: { badge: 'via 192.168.1.2', status: 'ok' } },
+    },
+    {
+      short: 'Limites',
+      title: 'Quand la box refuse, ou complique',
+      badge: 'ASTUCE',
+      body: [
+        'Toutes les box n’acceptent pas de route statique. Sur Freebox, l’option est annoncée depuis mai 2026 (version 4.10.1) : **vérifie sur la tienne**.',
+        'Autre souci : la réponse du serveur ne repasse pas par la box, car le routeur du lab, lui aussi sur le LAN, la remet au PC en direct. Une box qui suit les connexions n’en voit que la moitié et peut couper le TCP, alors que le ping passe.',
+        'Le remède : donner la route au PC lui-même (`ip route add 10.0.10.0/24 via 192.168.1.2` sous Linux) ou, plus propre, faire de ton propre routeur la seule passerelle de la maison.',
+      ],
+      show: all,
+      packets: [
+        { path: ['pc', 'sw', 'box', 'sw', 'r2', 'srv'], kind: 'req', delay: 0, dur: 2.6 },
+        { path: ['srv', 'r2', 'sw', 'pc'], kind: 'res', delay: 2.7, dur: 1.8 },
+      ],
+      loop: 5,
+      states: { box: { badge: 'ne voit que l’aller', status: 'warn' } },
     },
     {
       short: 'Préfixe',
@@ -213,7 +230,7 @@ export const gateway: Lesson = {
           'Vers 203.0.113.1 : la route par défaut s’applique à tout',
           'Vers 192.168.1.2 : c’est la première route qui correspond',
           'Vers 192.168.1.3 : c’est la route la plus précise',
-          'Nulle part : plusieurs routes correspondent, le paquet est jeté',
+          'Nulle part : plusieurs routes correspondent, donc le paquet est jeté',
         ],
         answer: 2,
         explanation:
@@ -296,6 +313,7 @@ export const gateway: Lesson = {
               'Une passerelle qui n’est pas un routeur : les paquets disparaissent en silence.',
               'Deux routes par défaut qui se pointent mutuellement : boucle jusqu’à TTL 0.',
               'Une route trop large (`/8`) attrape aussi des adresses qui n’existent pas.',
+              'Toutes les box n’acceptent pas de route statique : à défaut, mets-la sur les machines, ou utilise ton propre routeur.',
             ],
           },
         ],

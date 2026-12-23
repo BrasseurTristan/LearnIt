@@ -127,7 +127,7 @@ export const stp: Lesson = {
       body: [
         'D’abord, l’élection du **root bridge** (pont racine), le centre de l’arbre : c’est le switch au plus petit **bridge ID** (identifiant de pont), c’est-à-dire une priorité (32768 par défaut, réglable par pas de 4096) suivie de l’adresse MAC.',
         'À priorités égales, le plus petit MAC gagne : souvent le **plus vieux** switch. Fixe donc la priorité de ton switch cœur à 4096 : ici, A.',
-        'Ensuite, chaque autre switch choisit son **root port** (port racine), celui qui mène au root au moindre coût (20 000 pour un lien 1 Gbit/s, 2 000 pour 10 Gbit/s dans la grille actuelle). Sur chaque câble, un **designated port** (port désigné) transmet. Tout port restant est bloqué : ici, celui de C vers B.',
+        'Ensuite, chaque autre switch choisit son **root port** (port racine), celui qui mène au root au moindre coût (20 000 pour un lien 1 Gbit/s, 2 000 pour 10 Gbit/s dans la grille actuelle). Sur chaque câble, un **designated port** (port désigné) transmet ; tout port restant est bloqué. Entre B et C, à coût égal, le plus petit bridge ID l’emporte : ici B, donc C bloque son port.',
       ],
       show: all,
       states: roles,
@@ -181,7 +181,7 @@ export const stp: Lesson = {
       title: 'Protéger les ports où l’on branche des machines',
       badge: 'ASTUCE',
       body: [
-        'Un port qui mène à un PC ou à un serveur ne fermera jamais de boucle. Déclare-le **edge port** (port de bordure), « PortFast » chez Cisco : il transmet tout de suite au branchement, au lieu de faire attendre le DHCP du PC.',
+        'Un port qui mène à un PC ou à un serveur ne devrait pas fermer de boucle. Déclare-le **edge port** (port de bordure), « PortFast » chez Cisco : il transmet tout de suite au branchement, au lieu de faire attendre le DHCP du PC.',
         'Ajoute le **BPDU guard** (garde BPDU) : si une BPDU arrive quand même sur ce port, quelqu’un y a branché un switch ou fait une boucle avec un câble entre deux prises murales. Le port est **coupé** aussitôt, avant que la tempête ne s’étende.',
       ],
       show: all,
@@ -195,7 +195,7 @@ export const stp: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Sur un switch manageable, vérifie que RSTP est actif (souvent le cas par défaut) et fixe la priorité de ton switch principal. Beaucoup de petits switchs non manageables, eux, ne parlent pas STP : une boucle à travers eux fait tout tomber.',
-        'Le pont Linux de Proxmox (`vmbr0`) a STP **désactivé** par défaut (`bridge-stp off`). Si tu branches deux cartes du même serveur au même switch dans un pont, tu crées une boucle. Pour utiliser deux câbles, fais une agrégation de liens : c’est la leçon suivante.',
+        'Le pont Linux de Proxmox (`vmbr0`) a STP **désactivé** par défaut (`bridge-stp off`). Si tu branches deux cartes du même serveur au même switch dans un pont, tu crées une boucle. Pour utiliser deux câbles, fais une agrégation de liens (voir la leçon sur LACP).',
       ],
       show: all,
       states: roles,
@@ -210,14 +210,14 @@ export const stp: Lesson = {
         question:
           'Trois switchs, tous à la priorité par défaut 32768. Leurs MAC : A `00:1b:…`, B `00:0c:…` (le plus vieux), C `a8:5e:…`. Qui devient root ?',
         choices: [
-          'A, parce qu’il est au centre du réseau',
-          'B, parce qu’il a la plus petite adresse MAC',
-          'C, parce qu’il a la plus grande adresse MAC',
+          'Le switch A, parce qu’il est au centre du réseau',
+          'Le switch B, parce qu’il a la plus petite adresse MAC',
+          'Le switch C, parce qu’il a la plus grande adresse MAC, donc la plus récente',
           'Celui qui a démarré en premier',
         ],
         answer: 1,
         explanation:
-          'Le bridge ID compare d’abord la priorité, puis l’adresse MAC. À priorité égale, le plus petit MAC gagne : B, le plus vieux switch, que tu n’aurais sans doute pas choisi. Règle la priorité de ton switch cœur à 4096 pour ne pas laisser le hasard décider.',
+          'Le bridge ID compare d’abord la priorité, puis l’adresse MAC. À priorité égale, le plus petit MAC gagne : le switch B, le plus vieux, que tu n’aurais sans doute pas choisi. Règle la priorité de ton switch cœur à 4096 pour ne pas laisser le hasard décider.',
       },
     },
     {

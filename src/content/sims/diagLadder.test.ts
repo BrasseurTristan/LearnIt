@@ -29,8 +29,14 @@ describe('Méthode de dépannage', () => {
     const r = run(['curl'], 'app')
     expect(r.checks[0].ok).toBe(false)
   })
-  it('échoue si un test redescend les couches', () => {
-    const r = run(['nc', 'tcpdump', 'dig'], 'fw')
+  it('réussit avec curl puis tcpdump : après un échec, redescendre est légitime', () => {
+    expect(run(['curl', 'tcpdump'], 'fw').pass).toBe(true)
+  })
+  it('accepte le journal du pare-feu comme preuve', () => {
+    expect(run(['nc', 'fwlog'], 'fw').pass).toBe(true)
+  })
+  it('échoue si un test vise une couche déjà validée par un succès', () => {
+    const r = run(['dig', 'gw', 'fwlog'], 'fw')
     expect(r.checks[0].ok).toBe(true)
     expect(r.checks[2].ok).toBe(false)
   })

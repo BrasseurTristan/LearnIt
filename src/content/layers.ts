@@ -208,10 +208,10 @@ export const layers: Lesson = {
       quiz: {
         question: 'Ton PC envoie un paquet vers `203.0.113.10`, sur Internet. En traversant la box (sans compter le NAT), qu’est-ce qui change ?',
         choices: [
-          'Rien : un routeur transmet la trame telle quelle',
-          'L’en-tête Ethernet est remplacé et le TTL baisse de 1 ; l’IP de destination ne bouge pas',
-          'L’IP de destination devient celle de la box',
-          'Tout est désencapsulé jusqu’à HTTP, puis réencapsulé',
+          'Rien : un routeur transmet la trame telle quelle, il choisit seulement la sortie',
+          'L’en-tête Ethernet et le TTL, mais pas l’IP de destination',
+          'L’IP de destination, qui devient celle de la box',
+          'Toutes les couches : la box ouvre le paquet jusqu’à HTTP, puis le réencapsule',
         ],
         answer: 1,
         explanation:
@@ -243,7 +243,7 @@ export const layers: Lesson = {
           { text: 'Puis un octet de trop (sur Linux, remplace `-D` par `-M do`) :', code: 'ping -D -s 1473 -c 3 1.1.1.1' },
         ],
         check: [
-          'Chaque ligne de `tcpdump` commence par deux adresses MAC, la tienne et celle de ta box (**jamais** celle de 1.1.1.1), puis `ethertype IPv4 (0x0800)`, puis les IP et les ports, par exemple `192.168.1.20.51234 > 1.1.1.1.443`.',
+          'Après l’heure, chaque ligne de `tcpdump` donne deux adresses MAC, la tienne et celle de ta box (**jamais** celle de 1.1.1.1), puis `ethertype IPv4 (0x0800)`, puis les IP et les ports, par exemple `192.168.1.20.51234 > 1.1.1.1.443`.',
           'Le ping de 1 472 octets passe. Celui de 1 473 échoue tout de suite avec une erreur du type « message too long » : ton propre PC refuse de dépasser sa MTU de 1 500.',
           'Si le ping de 1 472 se perd ou renvoie « frag needed », ta connexion a une MTU plus petite : en PPPoE, elle vaut 1 492, soit 1 464 octets de ping.',
         ],

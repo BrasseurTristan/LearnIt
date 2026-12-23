@@ -171,7 +171,7 @@ export function simulateTcpTransfer(config: SimConfig): SimResult {
 
 function insight(o: { retx: string; window: number; pass: boolean; complete: boolean; end: number }) {
   if (o.pass)
-    return 'Ça tient ! 64 segments en vol remplissent presque le tuyau (20 Mbit/s × 40 ms ≈ 68 segments) sans déborder le tampon du routeur. Les rares pertes sont réparées par les ACK dupliqués en un aller-retour, sans attendre le timer. C’est ce que fait TCP, en ajustant en plus la fenêtre tout seul.'
+    return 'Ça tient ! 64 segments en vol remplissent presque le tuyau (20 Mbit/s × 40 ms ≈ 68 segments) sans déborder le tampon du routeur. Les rares pertes sont réparées par les ACK dupliqués en un aller-retour, sans attendre le timer. Un vrai TCP répare de la même façon, mais il règle sa fenêtre tout seul : il prendrait ces pertes pour de la congestion, la réduirait à chaque fois, et irait nettement moins vite.'
   if (o.window > BDP + BUFFER)
     return 'La fenêtre dépasse ce que le chemin peut contenir : 68 segments sur le fil plus 40 dans le tampon. Tout le reste est jeté à chaque aller-retour. C’est une congestion que tu as créée toi-même : le contrôle de congestion de TCP existe pour l’éviter.'
   if (o.retx === 'none')
@@ -192,7 +192,7 @@ export const tcpTransfer: SandboxScenario = {
   id: 'tcp-transfer',
   title: 'Construis-le : un fichier sur un lien qui perd des paquets',
   situation: [
-    'Tu envoies un fichier de **4,4 Mo**, soit 3 000 segments de 1 460 octets, vers ton serveur. Le lien fait **20 Mbit/s**, l’aller-retour **40 ms**, et il perd **1 %** des paquets au hasard.',
+    'Tu envoies un fichier de **4,4 Mo**, soit 3 000 segments de 1 460 octets, vers un serveur distant. Le lien fait **20 Mbit/s**, l’aller-retour **40 ms**, et il perd **1 %** des paquets au hasard.',
     'Le routeur au milieu a un tampon de **40 paquets** : ce qui dépasse est jeté.',
     'Ici, c’est toi qui fixes la fenêtre (le nombre de segments envoyés sans attendre d’ACK) et la façon de réparer les pertes.',
   ],
@@ -200,7 +200,7 @@ export const tcpTransfer: SandboxScenario = {
   fixedNodes: [
     { id: 'pc', shape: 'laptop', at: [-6, 2] },
     { id: 'rt', shape: 'block', at: [-0.5, 2], color: 'amber', icon: Router, title: 'Routeur', subtitle: 'tampon : 40', height: 1.1 },
-    { id: 'srv', shape: 'block', at: [5, 2], color: 'lilac', icon: HardDrive, title: 'Serveur', subtitle: '192.168.1.10', height: 1.4 },
+    { id: 'srv', shape: 'block', at: [5, 2], color: 'lilac', icon: HardDrive, title: 'Serveur', subtitle: '203.0.113.10', height: 1.4 },
   ],
   labels: [
     { id: 'l-pc', node: 'pc', text: 'émetteur', icon: Laptop, dy: 88 },

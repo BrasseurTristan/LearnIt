@@ -2,7 +2,8 @@ import { useId } from 'react'
 import { motion } from 'framer-motion'
 import type { LucideIcon } from 'lucide-react'
 import type { IsoNode, NodeColor, NodeState } from './types'
-import { iso, monoWidth, nodeHeight, nodeSize, pts, type XY } from './projection'
+import { iso, nodeHeight, nodeSize, pts, type XY } from './projection'
+import type { NodeLayout, TextBox } from './layout'
 import { useAnimatedNumber } from './useAnimatedNumber'
 
 /**
@@ -31,15 +32,15 @@ interface Props {
   dimmed?: boolean
   /** 'body' : le volume ; 'overlay' : noms, badges et jauges, dessinés au-dessus de tous les nœuds. */
   layer?: 'body' | 'overlay'
+  /** Position calculée des textes (couche 'overlay'). */
+  layout?: NodeLayout
 }
 
-export function NodeView({ node, state = {}, dimmed, layer = 'body' }: Props) {
+export function NodeView({ node, state = {}, dimmed, layer = 'body', layout }: Props) {
   const scale = useAnimatedNumber(state.scale ?? 1)
   const hot = state.status === 'hot'
   const down = state.status === 'down'
   const pal = hot ? HOT : GRAY
-  const title = state.title ?? node.title
-  const subtitle = state.subtitle ?? node.subtitle
 
   let body: React.ReactNode
   switch (node.shape) {
@@ -56,16 +57,8 @@ export function NodeView({ node, state = {}, dimmed, layer = 'body' }: Props) {
       body = <Block node={node} pal={pal} scale={scale} hot={hot} />
   }
 
-  const topZ = nodeHeight(node) * scale + (node.shape === 'laptop' ? 1.25 : node.shape === 'cylinder' ? 0.35 : 0)
-  const top = iso(node.at[0], node.at[1], topZ)
   const base = iso(node.at[0], node.at[1], 0)
   const s = nodeSize(node) * scale
-  // « Data lake (lac de données) » : le nom anglais en majuscules, la traduction en minuscules, plus discrète.
-  const flat = title?.replace('\n', ' ')
-  const fr = flat?.match(/^(.*?) \((.+)\)$/)
-  const pillText = flat ? (fr ? fr[1] : flat).toUpperCase() + (subtitle ? ` · ${subtitle}` : '') : null
-  const pillNote = fr ? `(${fr[2]})` : undefined
-  const pillY = top.y - 30
 
   if (layer === 'body')
     return (
@@ -78,20 +71,15 @@ export function NodeView({ node, state = {}, dimmed, layer = 'body' }: Props) {
 
   return (
     <motion.g animate={{ opacity: dimmed ? 0.3 : 1 }} transition={{ duration: 0.4 }}>
-      {pillText && <Pill at={{ x: top.x, y: pillY }} text={pillText} note={pillNote} tone={hot ? 'danger' : undefined} />}
-      {down && (
-        <g transform={`translate(${top.x}, ${pillText ? pillY - 30 : top.y - 22})`}>
+      {layout?.pill && <Pill {...layout.pill} tone={hot ? 'danger' : undefined} />}
+      {down && layout?.cross && (
+        <g transform={`translate(${layout.cross.x}, ${layout.cross.y})`}>
           <circle r={11} fill="var(--bg)" stroke="var(--danger)" strokeWidth={1.5} />
           <path d="M-4,-4 L4,4 M4,-4 L-4,4" stroke="var(--danger)" strokeWidth={1.8} strokeLinecap="round" />
         </g>
       )}
-      {state.badge && !down && (
-        <Pill
-          at={{ x: top.x, y: pillText ? pillY - 30 : top.y - 24 }}
-          text={state.badge}
-          small
-          tone={hot ? 'danger' : state.status === 'warn' ? 'warn' : state.status === 'ok' ? 'ok' : undefined}
-        />
+      {layout?.badge && !down && (
+        <Pill {...layout.badge} tone={hot ? 'danger' : state.status === 'warn' ? 'warn' : state.status === 'ok' ? 'ok' : undefined} />
       )}
       {state.load !== undefined && <LoadBar at={{ x: base.x, y: base.y + s * 36 + 24 }} load={state.load} />}
     </motion.g>
@@ -100,48 +88,26 @@ export function NodeView({ node, state = {}, dimmed, layer = 'body' }: Props) {
 
 /* ---------- Pastille de nom (majuscules, mono) ---------- */
 
-export function Pill({
-  at,
-  text,
-  note,
-  small,
-  tone,
-}: {
-  at: XY
-  text: string
-  /** Traduction affichée après le nom, en minuscules et en gris. */
-  note?: string
-  small?: boolean
-  tone?: 'danger' | 'warn' | 'ok'
-}) {
-  const fs = small ? 10.5 : 12
-  const noteFs = fs - 1.5
-  const noteW = note ? monoWidth(' ' + note, noteFs) + (note.length + 1) * 0.3 : 0
-  const w = monoWidth(text, fs) + text.length * 0.9 + noteW + (small ? 16 : 24)
-  const h = small ? 20 : 26
+export function Pill({ at, box, tone }: { at: XY; box: TextBox; tone?: 'danger' | 'warn' | 'ok' }) {
+  const { fs, w, h } = box
+  const u = fs / 12
   const color = tone === 'danger' ? 'var(--danger)' : tone === 'warn' ? 'var(--warn)' : tone === 'ok' ? 'var(--ok)' : 'var(--fg)'
   return (
-    <g transform={`translate(${at.x}, ${at.y})`}>
-    <motion.g initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="var(--pill)" stroke={color} strokeWidth={1.2} />
-      <text
-        y={fs * 0.36}
-        textAnchor="middle"
-        fontFamily="JetBrains Mono, monospace"
-        fontSize={fs}
-        fontWeight={500}
-        letterSpacing={0.9}
-        fill={color}
-      >
-        {text}
-        {note && (
-          <tspan fontSize={noteFs} fontWeight={400} letterSpacing={0.3} fill="var(--muted)">
-            {' ' + note}
+    <motion.g data-box="pill" initial={{ opacity: 0, x: at.x, y: at.y + 4 }} animate={{ opacity: 1, x: at.x, y: at.y }} transition={{ duration: 0.35 }}>
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={Math.min(h / 2, 13 * u)} fill="var(--pill)" stroke={color} strokeWidth={1.2} />
+      <text textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize={fs} fontWeight={500} letterSpacing={0.9 * u} fill={color}>
+        {box.lines.map((line, i) => (
+          <tspan key={i} x={0} y={(i - (box.lines.length - 1) / 2) * box.lineHeight + fs * 0.36}>
+            {line}
+          </tspan>
+        ))}
+        {box.note && (
+          <tspan fontSize={fs - 1.5} fontWeight={400} letterSpacing={0.3} fill="var(--muted)">
+            {' ' + box.note}
           </tspan>
         )}
       </text>
     </motion.g>
-    </g>
   )
 }
 

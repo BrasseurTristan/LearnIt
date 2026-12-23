@@ -117,7 +117,7 @@ export const subnets: Lesson = {
       body: [
         'Avec **n** bits d’hôte, un sous-réseau contient 2ⁿ adresses. On en retire deux, l’adresse réseau et le broadcast : il reste **2ⁿ − 2 hôtes**. Et n’oublie pas que la passerelle en prend un.',
         '`/24` : 8 bits, 256 adresses, **254** hôtes. `/25` : 128 adresses, 126 hôtes. `/26` : 64 adresses, **62** hôtes. `/27` : 30 hôtes. `/28` : 14. `/29` : 6.',
-        'À l’autre bout, `/16` : 16 bits d’hôte, 65 536 adresses et 65 534 hôtes. Chaque bit de préfixe en plus divise le réseau par deux.',
+        'Chaque bit de préfixe en plus divise le réseau par deux. Deux cas extrêmes, dans les routes et les VPN : `/32` désigne **une seule** adresse, donc une machine précise ; `0.0.0.0/0` les désigne **toutes**.',
       ],
       show: all,
       states: { swa: { badge: '/26 · 62 hôtes' }, swb: { badge: '/26 · 62 hôtes' } },
@@ -246,6 +246,7 @@ export const subnets: Lesson = {
             items: [
               '`/24` = `255.255.255.0`, `/25` = `.128`, `/26` = `.192`, `/27` = `.224`, `/28` = `.240`.',
               '`/16` = `255.255.0.0` : 65 534 hôtes, utile pour planifier, pas pour un seul LAN.',
+              '`/32` = une seule adresse ; `0.0.0.0/0` = toutes les adresses.',
               'Taille de bloc = 256 − octet du masque.',
             ],
           },

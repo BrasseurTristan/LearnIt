@@ -86,7 +86,7 @@ export const interSubnet: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Chaque passage dans un routeur est un **hop** (saut). À chaque saut, le routeur retire l’en-tête Ethernet, choisit la route, puis remet le paquet dans une **nouvelle trame** adressée au suivant.',
-        'Les adresses IP source et destination, elles, ne bougent pas de bout en bout (sauf NAT, qu’on verra plus loin). Une adresse MAC ne vaut que sur **un seul lien** : celle du PC n’arrive jamais jusqu’au NAS.',
+        'Les adresses IP source et destination, elles, ne bougent pas de bout en bout (sauf NAT, vu dans la partie Adressage IP). Une adresse MAC ne vaut que sur **un seul lien** : celle du PC n’arrive jamais jusqu’au NAS.',
       ],
       show: two,
       labels: [
@@ -165,7 +165,7 @@ export const interSubnet: Lesson = {
       title: 'Aller par un chemin, revenir par un autre',
       badge: 'PROBLÈME',
       body: [
-        'Variante sournoise : la réponse revient, mais **par un autre chemin** que la requête. On parle d’**asymmetric routing** (routage asymétrique). Cela arrive dès qu’il y a deux routeurs sur un même réseau et que les hôtes n’ont pas tous la même passerelle.',
+        'Variante sournoise : la réponse revient, mais **par un autre chemin** que la requête. On parle d’**asymmetric routing** (routage asymétrique). C’est fréquent avec deux routeurs sur un même réseau : par exemple une box, et un routeur du lab branché sur le même LAN.',
         'Le routage, lui, s’en moque. Pas un pare-feu à états : il n’a vu passer que la moitié de la conversation, et jette le reste comme suspect. Symptôme typique : le ping passe, mais les connexions TCP n’aboutissent pas ou se figent.',
         'Règle simple pour un homelab : **un seul** routeur (ou pare-feu) entre deux réseaux donnés, et chaque hôte n’a qu’une passerelle.',
       ],

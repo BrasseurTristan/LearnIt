@@ -170,11 +170,11 @@ export const loadBalancing: Lesson = {
       title: 'Et si le répartiteur tombe ?',
       badge: 'PROBLÈME',
       body: [
-        'Tu as trois instances, des sondes, tout est redondant… sauf le répartiteur. S’il redémarre pour une mise à jour, **plus rien** ne répond, même si les trois instances vont parfaitement bien.',
+        'Tu as trois instances, des sondes, tout est redondant… sauf le répartiteur. S’il perd son alimentation, **plus rien** ne répond, même si les trois instances vont parfaitement bien.',
         'Le répartiteur est devenu le **single point of failure** (point de défaillance unique). Ajouter un second répartiteur ne suffit pas : les clients ne connaissent que l’adresse du premier.',
       ],
       show: [...one, 'lb2', 'e-c-lb2', 'e-lb2-app1', 'e-lb2-app2', 'e-lb2-app3'],
-      states: { lb1: { status: 'down', badge: 'redémarrage' }, lb2: { badge: 'personne ne le vise', status: 'warn' } },
+      states: { lb1: { status: 'down', badge: 'en panne' }, lb2: { badge: 'personne ne le vise', status: 'warn' } },
       packets: [{ path: ['clients', 'lb1'], kind: 'err', delay: 0, dur: 1.2, stopAt: 0.8 }],
     },
     {
@@ -183,8 +183,8 @@ export const loadBalancing: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Les clients visent une **virtual IP** (adresse IP virtuelle), ici **192.168.1.50**, qui n’appartient à aucune machine en propre. **keepalived** la fait porter par un seul répartiteur à la fois grâce à **VRRP** (Virtual Router Redundancy Protocol).',
-        'Le maître envoie une annonce VRRP chaque seconde (multicast 224.0.0.18). Si le secours n’en reçoit plus pendant **3 intervalles** plus un petit délai lié à sa priorité (environ 3,6 s ici), il se déclare maître et ajoute la VIP à sa propre interface.',
-        'Il envoie alors un **gratuitous ARP** (ARP spontané) : « 192.168.1.50 est maintenant à mon adresse MAC ». Switchs et clients mettent à jour leur table, et le trafic repart, sans que personne ne change de configuration. Les connexions TCP en cours sont perdues, les clients se reconnectent.',
+        'Le maître envoie une annonce VRRP chaque seconde (multicast 224.0.0.18). Si le secours n’en reçoit plus pendant **3 intervalles** plus un petit délai lié à sa priorité (environ 3,6 s ici), il se déclare maître et prend la VIP. Lors d’un arrêt propre, le maître prévient et la bascule prend moins d’une seconde.',
+        'Il envoie alors un **gratuitous ARP** (ARP spontané) : « 192.168.1.50 est maintenant à mon adresse MAC ». Switchs et clients mettent à jour leur table et le trafic repart ; seules les connexions TCP en cours sont perdues.',
       ],
       show: pair,
       states: { lb1: { status: 'down', badge: 'ancien maître' }, lb2: { badge: 'MASTER · VIP .50', status: 'ok' } },
@@ -195,7 +195,7 @@ export const loadBalancing: Lesson = {
       ],
       metrics: [
         { label: 'Annonce VRRP', value: 1, unit: 's' },
-        { label: 'Bascule', value: 3.6, unit: 's', decimals: 1, highlight: true },
+        { label: 'Bascule après une panne', value: 3.6, unit: 's', decimals: 1, highlight: true },
       ],
     },
     {
@@ -296,6 +296,7 @@ export const loadBalancing: Lesson = {
             items: [
               'Sessions en mémoire : préférer des instances sans état aux **sticky sessions**.',
               'Sondes trop agressives : les instances lentes « clignotent ».',
+              'keepalived surveille la machine, pas HAProxy : ajouter un `track_script` qui vérifie le service.',
               'Un second répartiteur que personne ne vise ne sert à rien sans VIP.',
             ],
           },

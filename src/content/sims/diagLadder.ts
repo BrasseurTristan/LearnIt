@@ -1,4 +1,4 @@
-import { Film, Globe, Network, Search, ShieldCheck } from 'lucide-react'
+import { Globe, Network, Search, ShieldCheck, Split } from 'lucide-react'
 import type { IsoEdge, PacketKind } from '../../iso/types'
 import type { SandboxScenario, SimConfig, SimEvent, SimFrame, SimResult } from '../../exercises/sandbox/types'
 
@@ -17,7 +17,7 @@ interface Test {
   stopAt?: number
 }
 
-// La panne de ce scénario : le pare-feu n'autorise pas VLAN 30 → 10.0.20.10:8096 (règle oubliée).
+// La panne de ce scénario : le pare-feu n'autorise pas VLAN 30 → 10.0.20.20:443 (règle oubliée).
 export const TESTS: Record<string, Test> = {
   link: { label: 'ip link', layer: 1, ok: true, out: 'eth0 : UP, LOWER_UP', path: ['pc', 'sw'], kind: 'hs' },
   ip: { label: 'ip a', layer: 2, ok: true, out: 'inet 10.0.30.112/24', path: ['pc', 'sw', 'gw', 'sw', 'pc'], kind: 'hs' },
@@ -27,13 +27,14 @@ export const TESTS: Record<string, Test> = {
     label: 'dig jellyfin.home.arpa',
     layer: 5,
     ok: true,
-    out: '→ 10.0.20.10',
+    out: '→ 10.0.20.20',
     path: ['pc', 'sw', 'gw', 'sw', 'dns', 'sw', 'gw', 'sw', 'pc'],
     kind: 'hs',
   },
-  nc: { label: 'nc -vz 10.0.20.10 8096', layer: 6, ok: false, out: 'délai dépassé', path: ['pc', 'sw', 'gw'], kind: 'err', stopAt: 0.97 },
-  tcpdump: { label: 'tcpdump sur le serveur', layer: 6, ok: false, out: '0 paquet vers :8096', path: ['pc', 'sw', 'gw'], kind: 'err', stopAt: 0.97 },
-  curl: { label: 'curl -v http://jellyfin.home.arpa:8096', layer: 7, ok: false, out: 'Trying 10.0.20.10:8096… délai dépassé', path: ['pc', 'sw', 'gw'], kind: 'err', stopAt: 0.97 },
+  nc: { label: 'nc -vz 10.0.20.20 443', layer: 6, ok: false, out: 'délai dépassé', path: ['pc', 'sw', 'gw'], kind: 'err', stopAt: 0.97 },
+  tcpdump: { label: 'tcpdump sur le serveur', layer: 6, ok: false, out: '0 paquet vers :443', path: ['pc', 'sw', 'gw'], kind: 'err', stopAt: 0.97 },
+  fwlog: { label: 'journal du pare-feu', layer: 6, ok: false, out: 'refusé : 10.0.30.112 → 10.0.20.20:443', path: ['pc', 'sw', 'gw'], kind: 'err', stopAt: 0.97 },
+  curl: { label: 'curl -v https://jellyfin.home.arpa', layer: 7, ok: false, out: 'Trying 10.0.20.20:443… délai dépassé', path: ['pc', 'sw', 'gw'], kind: 'err', stopAt: 0.97 },
 }
 
 const DIAG: Record<string, string> = {
@@ -78,30 +79,35 @@ export function simulateDiagLadder(config: SimConfig): SimResult {
 
   const timedOut = tests.some((x) => x.id === 'nc' || x.id === 'curl')
   const sawServer = tests.some((x) => x.id === 'tcpdump')
-  const found = diag === 'fw' && timedOut && sawServer
-  const ordered = tests.every((x, i) => i === 0 || x.layer >= tests[i - 1].layer)
+  const sawLog = tests.some((x) => x.id === 'fwlog')
+  const found = diag === 'fw' && (sawLog || (timedOut && sawServer))
+  // Un test réussi valide les couches en dessous ; après un échec, redescendre est légitime.
+  const wasted = tests.find((x, i) => tests.slice(0, i).some((p) => p.ok && p.layer >= x.layer))
+  const ordered = !wasted
   const few = tests.length >= 1 && tests.length <= MAX_TESTS
 
   const foundDetail =
     diag !== 'fw'
       ? `diagnostic « ${DIAG[diag] ?? diag} » : ${diag === 'app' ? 'une application en panne répondrait (refus ou erreur HTTP), pas un silence' : 'cette couche fonctionne dans ce scénario'}`
-      : !timedOut
-        ? 'aucun test n’a touché le port 8096'
+      : sawLog
+        ? 'le journal du pare-feu montre la connexion refusée'
+        : !timedOut
+          ? 'aucun test n’a touché le port 443'
         : !sawServer
           ? 'délai dépassé : pare-feu, ou serveur éteint ? Rien ne le prouve encore'
           : 'le SYN part, n’arrive jamais au serveur pourtant en ligne : le pare-feu le jette'
   const checks = [
     { label: 'Panne trouvée, preuve à l’appui', ok: found, detail: foundDetail },
     { label: `Au plus ${MAX_TESTS} tests`, ok: few, detail: tests.length ? `${tests.length} test${tests.length > 1 ? 's' : ''} : ${tests.map((x) => x.label).join(' → ')}` : 'aucun test lancé' },
-    { label: 'Tests dans l’ordre des couches', ok: ordered && tests.length > 0, detail: ordered ? 'chaque test vise une couche égale ou supérieure' : 'un test redescend vers une couche déjà validée' },
+    { label: 'Aucun test sur une couche déjà validée', ok: ordered && tests.length > 0, detail: wasted ? `« ${wasted.label} » vient après un test plus haut déjà réussi` : 'chaque test apprend quelque chose de nouveau' },
   ]
   const pass = checks.every((c) => c.ok)
-  return { duration, frames, events, checks, pass, insight: insight({ tests, diag, found, ordered, few, timedOut, sawServer, pass }) }
+  return { duration, frames, events, checks, pass, insight: insight({ tests, diag, found, ordered, few, timedOut: timedOut || sawLog, sawServer: sawServer || sawLog, pass }) }
 }
 
 function insight(o: { tests: { id: string }[]; diag: string; found: boolean; ordered: boolean; few: boolean; timedOut: boolean; sawServer: boolean; pass: boolean }) {
   if (o.pass)
-    return 'Bien isolé ! Un test du port, puis une capture sur le serveur : le SYN part du PC mais n’arrive jamais au serveur, qui est en ligne. Ce qui se trouve entre les deux, c’est le pare-feu. Un test réussi valide toutes les couches en dessous : inutile de tout remonter un par un.'
+    return 'Bien isolé ! Le SYN part du PC et n’arrive jamais au serveur : le pare-feu le jette, et ton test le prouve (capture sur le serveur, ou journal du pare-feu). Un test réussi valide toutes les couches en dessous : inutile de tout remonter un par un.'
   if (!o.timedOut)
     return 'Tes tests valident le lien, l’adresse, la passerelle ou Internet… qui marchent tous. Le service ne répond pas : commence plus haut, par le port lui-même (`nc -vz`), et ne redescends que s’il échoue.'
   if (!o.few)
@@ -109,7 +115,7 @@ function insight(o: { tests: { id: string }[]; diag: string; found: boolean; ord
   if (o.diag !== 'fw')
     return 'Un délai dépassé n’est pas une erreur d’application : une application en panne refuse la connexion (RST, « Connection refused ») ou renvoie une erreur HTTP. Un silence total, c’est un paquet jeté en route.'
   if (!o.sawServer)
-    return 'Délai dépassé : le pare-feu jette le paquet… ou le serveur est éteint. Pour trancher, regarde sur le serveur avec `tcpdump` : s’il est en ligne et ne voit rien arriver, c’est le chemin.'
+    return 'Délai dépassé : le pare-feu jette le paquet… ou le serveur est éteint. Pour trancher, regarde sur le serveur avec `tcpdump` (en ligne et rien n’arrive : c’est le chemin), ou lis le journal du pare-feu.'
   if (!o.ordered)
     return 'Les bons tests, mais dans le désordre : un test qui redescend vers une couche déjà validée ne t’apprend rien. Teste le port, puis observe le serveur.'
   return 'Presque ! Regarde la vérification qui échoue.'
@@ -130,23 +136,24 @@ const testOptions = [
   { value: 'gw', label: 'ping 10.0.30.1', hint: 'La passerelle répond-elle ?' },
   { value: 'inet', label: 'ping 1.1.1.1', hint: 'Internet est-il joignable ?' },
   { value: 'dig', label: 'dig jellyfin.home.arpa', hint: 'Le nom se résout-il ?' },
-  { value: 'nc', label: 'nc -vz 10.0.20.10 8096', hint: 'Le port accepte-t-il une connexion ?' },
+  { value: 'nc', label: 'nc -vz 10.0.20.20 443', hint: 'Le port accepte-t-il une connexion ?' },
   { value: 'tcpdump', label: 'tcpdump sur le serveur', hint: 'Le serveur voit-il arriver mes paquets ?' },
-  { value: 'curl', label: 'curl -v …:8096', hint: 'L’application répond-elle ?' },
+  { value: 'fwlog', label: 'Journal du pare-feu', hint: 'A-t-il jeté ma connexion ?' },
+  { value: 'curl', label: 'curl -v https://jellyfin…', hint: 'L’application répond-elle ?' },
 ]
 
 export const diagLadder: SandboxScenario = {
   id: 'depannage-panne',
   title: 'Construis-le : trouve la panne',
   situation: [
-    'Depuis ton PC du VLAN Maison, `http://jellyfin.home.arpa:8096` ne s’affiche plus : la page tourne dans le vide. Hier, ça marchait.',
+    'Depuis ton PC du VLAN Maison, `https://jellyfin.home.arpa` (servi par le reverse proxy, `10.0.20.20`) ne s’affiche plus : la page tourne dans le vide. Hier, ça marchait.',
     'Choisis jusqu’à 4 tests, dans l’ordre, puis ton diagnostic. Chaque test révèle son résultat pendant la simulation.',
   ],
-  goal: 'Isoler la panne avec une preuve, en 3 tests au plus, sans redescendre les couches.',
+  goal: 'Isoler la panne avec une preuve, en 3 tests au plus, sans retester une couche déjà validée.',
   fixedNodes: [
     { id: 'pc', shape: 'laptop', at: [-6, 5] },
     { id: 'dns', shape: 'block', at: [-6, 1], color: 'mint', icon: Search, title: 'DNS local', subtitle: '10.0.20.53', size: 0.9, height: 0.9 },
-    { id: 'srv', shape: 'block', at: [-6, -3.5], color: 'lilac', icon: Film, title: 'Jellyfin', subtitle: '10.0.20.10', size: 0.9, height: 1.2 },
+    { id: 'srv', shape: 'block', at: [-6, -3.5], color: 'lilac', icon: Split, title: 'Reverse\nproxy', subtitle: '10.0.20.20', size: 0.9, height: 1.2 },
     { id: 'sw', shape: 'block', at: [-1.5, 1], color: 'sky', icon: Network, title: 'Switch', height: 0.7 },
     { id: 'gw', shape: 'block', at: [3, 1], color: 'rose', icon: ShieldCheck, title: 'Pare-feu', subtitle: '10.0.30.1', height: 1.1 },
     { id: 'isp', shape: 'block', at: [7.5, 1], color: 'stone', icon: Globe, title: 'Internet', height: 1.2 },

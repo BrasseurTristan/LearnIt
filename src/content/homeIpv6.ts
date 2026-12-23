@@ -85,7 +85,7 @@ export const homeIpv6: Lesson = {
       badge: 'CONCEPT',
       body: [
         'En IPv6, un appareil se fabrique souvent son adresse tout seul : c’est **SLAAC** (Stateless Address Autoconfiguration, autoconfiguration sans état). Le routeur diffuse une **Router Advertisement** (annonce de routeur) avec le préfixe du réseau, et chacun y ajoute ses 64 bits.',
-        'SLAAC exige un /64 exact. Ne découpe jamais plus fin : Android, par exemple, ne prend pas d’adresse par DHCPv6 et resterait sans IPv6.',
+        'SLAAC exige un /64 exact. Ne découpe jamais plus fin : Android, par exemple, n’a longtemps connu que SLAAC, et beaucoup d’appareils resteraient sans IPv6.',
         'Même convention qu’en IPv4 : le numéro de sous-réseau reprend celui du VLAN. VLAN 10 ↔ `2001:db8:ab00:10::/64`, VLAN 40 ↔ `2001:db8:ab00:40::/64`. C’est de l’hexadécimal, mais ça se lit pareil.',
       ],
       show: withFw,
@@ -125,8 +125,8 @@ export const homeIpv6: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Les **ULA** (Unique Local Address, adresse locale unique) sont l’équivalent IPv6 des adresses privées : `fd00::/8`, suivies de 40 bits **tirés au hasard**, ce qui te donne un /48 à toi, par exemple `fd8c:3a51:9e20::/48`. Jamais routées sur Internet, jamais changées.',
-        'Le routeur annonce les deux préfixes dans chaque VLAN : chaque appareil a une adresse publique pour sortir, et une ULA stable (`fd8c:3a51:9e20:20::10` pour le NAS) pour l’interne. Ton DNS local et tes règles utilisent les ULA.',
-        'Nuance : quand un nom a une adresse IPv4 et une ULA, la table de préférence par défaut (RFC 6724) fait choisir l’IPv4 (une révision de cette RFC, en cours à l’IETF, prévoit de préférer les ULA). Ce n’est pas une panne, juste à savoir en dépannage.',
+        'Le routeur annonce les deux préfixes dans chaque VLAN : chaque appareil a une adresse publique pour sortir, et une ULA stable (`fd8c:3a51:9e20:20::10` pour le NAS, fixée à la main) pour l’interne. Ton DNS local et tes règles utilisent les ULA.',
+        'Nuance : quand un nom a une adresse IPv4 et une ULA, l’ancienne règle (RFC 6724) fait choisir l’IPv4 ; la RFC 10076, de novembre 2026, fait préférer l’ULA. Selon l’âge de tes systèmes, tu verras l’un ou l’autre : ce n’est pas une panne.',
       ],
       show: withFw,
       states: {
@@ -157,11 +157,11 @@ export const homeIpv6: Lesson = {
       title: 'DNS : les enregistrements AAAA',
       badge: 'CONCEPT',
       body: [
-        'Un **AAAA record** (enregistrement AAAA) associe un nom à une adresse IPv6, comme un enregistrement A pour IPv4. Dans ton DNS local : `jellyfin.home.arpa AAAA fd8c:3a51:9e20:20::10`.',
-        'Pour un service exposé, l’AAAA public doit porter l’adresse publique **du serveur**, pas celle du routeur : en IPv6, il n’y a pas de redirection de port. Si ton préfixe change, le client de DNS dynamique doit tourner sur le serveur lui-même.',
+        'Un **AAAA record** (enregistrement AAAA) associe un nom à une adresse IPv6, comme un enregistrement A pour IPv4. Dans ton DNS local : `jellyfin.home.arpa AAAA fd8c:3a51:9e20:20::20`, l’adresse du reverse proxy.',
+        'Pour un service exposé, l’AAAA public doit porter l’adresse publique **du serveur**, pas celle du routeur : en IPv6, il n’y a pas de redirection de port. Si ton préfixe change, le plus simple est de faire tourner le client de DNS dynamique sur le serveur lui-même.',
       ],
       show: withFw,
-      labels: [{ id: 'l-aaaa', node: 'v20', text: 'jellyfin.home.arpa  AAAA  fd8c:3a51:9e20:20::10', tone: 'code', dx: 60, dy: -100 }],
+      labels: [{ id: 'l-aaaa', node: 'v20', text: 'jellyfin.home.arpa  AAAA  fd8c:3a51:9e20:20::20', tone: 'code', dx: 60, dy: -100 }],
       packets: [{ path: ['v30', 'sw', 'fw', 'sw', 'v20', 'sw', 'fw', 'sw', 'v30'], kind: 'hs', delay: 0, dur: 3 }],
     },
     {
@@ -170,7 +170,7 @@ export const homeIpv6: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Tu as soigneusement redirigé un seul port en IPv4. Mais ton NAS écoute sur `[::]:22` (toutes les adresses IPv6), et le pare-feu IPv6 de la box est désactivé, ou une règle « autoriser vers le serveur » est trop large : SSH est joignable depuis Internet en IPv6.',
-        'Même piège avec Docker : un port publié écoute aussi en IPv6. Vérifie avec `ss` ce qui écoute sur `[::]`, et teste depuis l’extérieur, pas depuis la maison.',
+        'Même piège avec Docker : un port publié écoute aussi en IPv6. Vérifie avec `ss` ce qui écoute sur `[::]` (IPv6 seul) ou `*` (IPv4 et IPv6), et teste depuis l’extérieur, pas depuis la maison.',
         'Pour les PC et téléphones, les **privacy extensions** (extensions de confidentialité) changent régulièrement l’adresse utilisée pour sortir : elles limitent le pistage, pas l’exposition. Seul le pare-feu protège.',
       ],
       show: attack,
@@ -191,7 +191,7 @@ export const homeIpv6: Lesson = {
         question:
           'Ton opérateur change ton préfixe délégué à chaque redémarrage de la box. Quelle adresse mets-tu dans ton DNS local pour `nas.home.arpa` ?',
         choices: [
-          'L’adresse GUA actuelle du NAS, en `2001:db8:…`',
+          'L’adresse GUA actuelle du NAS, en `2001:db8:…`, puisqu’elle marche aussi dehors',
           'Une adresse ULA fixe du NAS, en `fd8c:3a51:9e20:20::10`',
           'Son adresse de lien local en `fe80::`',
           'Aucune : IPv6 ne fonctionne pas avec un DNS local',
@@ -216,16 +216,17 @@ export const homeIpv6: Lesson = {
           { text: 'Ta route IPv6 par défaut (macOS, puis Linux) :', code: 'netstat -rn -f inet6 | grep default\nip -6 route show default' },
           { text: 'Sors en IPv6 (macOS : `ping6`, Linux : `ping -6`) :', code: 'ping6 -c 3 2606:4700:4700::1111\nping -6 -c 3 2606:4700:4700::1111' },
           { text: 'L’adresse IPv6 que voit Internet :', code: 'curl -6 https://ifconfig.co' },
-          { text: 'Sur ton serveur, ce qui écoute sur toutes les adresses IPv6 :', code: "sudo ss -tlnp | grep '\\[::\\]'" },
+          { text: 'Sur ton serveur, ce qui écoute en IPv6 :', code: 'sudo ss -6 -tlnp' },
           {
-            text: 'Depuis un portable en partage de connexion 4G (hors de chez toi), teste un port de ton serveur, en remplaçant par son adresse :',
-            code: 'nc -6 -vz -w 5 2001:db8:ab00:20::10 22',
+            text: 'Depuis un portable en partage de connexion 4G (hors de chez toi), teste un port de ton serveur, en remplaçant par son adresse (Linux, puis macOS) :',
+            code: 'nc -6 -vz -w 5 2001:db8:ab00:20::10 22\nnc -6 -vz -G 5 2001:db8:ab00:20::10 22',
           },
         ],
         check: [
           'Tu vois une adresse `fe80::…` (lien local, toujours présente) et, si ton opérateur fournit IPv6, une ou plusieurs adresses en `2…` ; certaines marquées `temporary` sont les adresses de confidentialité.',
           'La route par défaut pointe vers une adresse `fe80::…` du routeur : c’est normal en IPv6.',
           '`curl -6` renvoie une adresse qui commence par ton préfixe délégué.',
+          'Dans `ss`, `*:8096` ou `[::]:22` : le service écoute sur toutes les adresses IPv6 de la machine. `[::1]:…` : local seulement.',
           'Depuis l’extérieur, `nc` doit échouer pour tout port que tu n’as pas volontairement ouvert.',
         ],
         more: [
@@ -269,7 +270,7 @@ export const homeIpv6: Lesson = {
           {
             heading: 'Pièges',
             items: [
-              'Un service sur `[::]` joignable en IPv6 alors que l’IPv4 est fermée.',
+              'Un service sur `[::]` ou `*` joignable en IPv6 alors que l’IPv4 est fermée.',
               'Des règles ou un DNS bâtis sur un préfixe qui change.',
               'Bloquer tout ICMPv6 : IPv6 casse de façon aléatoire.',
             ],
@@ -282,7 +283,7 @@ export const homeIpv6: Lesson = {
           },
           {
             q: 'Pourquoi ne pas découper un VLAN en /80 ?',
-            a: 'SLAAC n’autoconfigure que dans un /64. Avec un préfixe plus long, une partie des appareils (Android notamment, sans DHCPv6) n’aurait plus d’adresse IPv6.',
+            a: 'SLAAC n’autoconfigure que dans un /64. Avec un préfixe plus long, une partie des appareils (beaucoup d’Android, qui ne connaissent que SLAAC) n’aurait plus d’adresse IPv6.',
           },
         ],
       },

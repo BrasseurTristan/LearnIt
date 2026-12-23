@@ -64,9 +64,9 @@ export const ethernetMac: Lesson = {
       title: 'L’adresse MAC',
       badge: 'CONCEPT',
       body: [
-        'Chaque carte réseau a une **MAC address** (adresse physique) de 48 bits, écrite en 6 octets hexadécimaux, comme `b8:27:eb:4c:1d:02`. Dans le schéma, on n’en garde que la fin : `…:a1`.',
+        'Chaque carte réseau a une **MAC address** (adresse physique) de 48 bits, écrite en 6 octets hexadécimaux, comme `b8:27:eb:4c:1d:02`. Le schéma n’en garde que la fin.',
         'Les 3 premiers octets forment l’**OUI** (Organizationally Unique Identifier, identifiant du fabricant), attribué par l’IEEE : `b8:27:eb` désigne la Raspberry Pi Foundation. Les 3 suivants sont choisis par le fabricant.',
-        'Une MAC ne sert que **sur le lien local** : elle ne traverse jamais un routeur. Elle n’est pas gravée pour toujours non plus : ton téléphone en invente une par réseau Wi-Fi (adresse privée), et chaque VM de ton Proxmox reçoit la sienne. Une adresse inventée a son 2ᵉ caractère à `2`, `6`, `a` ou `e`.',
+        'Une MAC ne sert que **sur le lien local** : elle ne traverse jamais un routeur. Elle peut aussi changer : ton téléphone en invente une par réseau Wi-Fi (adresse privée), reconnaissable à son 2ᵉ caractère, `2`, `6`, `a` ou `e`. Chaque VM de ton Proxmox en reçoit une aussi, mais sous l’OUI de Proxmox, `bc:24:11`.',
       ],
       show: all,
       focus: ['pc', 'nas', 'tv', 'box', 'l-pc', 'l-nas', 'l-tv', 'l-box'],
@@ -233,7 +233,7 @@ export const ethernetMac: Lesson = {
         check: [
           'Ta MAC s’affiche en 6 octets `xx:xx:xx:xx:xx:xx`. Sur un Mac ou un téléphone en Wi-Fi, c’est peut-être une adresse privée : 2ᵉ caractère `2`, `6`, `a` ou `e`.',
           'Chaque ligne de `tcpdump` montre `> ff:ff:ff:ff:ff:ff` : surtout de l’`ethertype ARP (0x0806)`, parfois du DHCP (`ethertype IPv4`, ports 67 et 68).',
-          'Sur le bridge : une ligne par MAC apprise, avec son port (`dev tap100i0` pour la VM 100, ou l’interface physique vers ton switch). `ageing_time` vaut `30000`, soit 300 s.',
+          'Sur le bridge : une ligne par MAC apprise, avec son port : l’interface physique vers ton switch, ou, pour la VM 100, `dev fwpr100p0` (`dev tap100i0` si la case « Firewall » de sa carte réseau est décochée). `ageing_time` vaut `30000`, soit 300 s.',
         ],
         more: [
           'Sur un switch manageable, ouvre la page « MAC table » ou « FDB » : retrouves-tu ton PC sur le bon port ?',

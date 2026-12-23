@@ -1,12 +1,18 @@
+import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, X } from 'lucide-react'
+import { Check, RotateCcw, X } from 'lucide-react'
 import type { Quiz as QuizT } from '../lesson/types'
 import { Rich } from '../lesson/Rich'
 import { useProgress } from '../store/progress'
+import { shuffledOrder } from './shuffle'
 
 export function Quiz({ quiz, storeKey }: { quiz: QuizT; storeKey: string }) {
   const chosen = useProgress((s) => s.quiz[storeKey])
   const answer = useProgress((s) => s.answer)
+  const retry = useProgress((s) => s.retry)
+  const [attempt, setAttempt] = useState(0)
+  // la réponse enregistrée reste l’index d’origine : seul l’affichage est mélangé
+  const order = useMemo(() => shuffledOrder(quiz.choices.length, `${storeKey}#${attempt}`), [quiz, storeKey, attempt])
   const answered = chosen !== undefined
   const correct = chosen === quiz.answer
   return (
@@ -15,7 +21,8 @@ export function Quiz({ quiz, storeKey }: { quiz: QuizT; storeKey: string }) {
         <Rich text={quiz.question} />
       </p>
       <div className="space-y-2">
-        {quiz.choices.map((c, i) => {
+        {order.map((i, pos) => {
+          const c = quiz.choices[i]
           const isAnswer = i === quiz.answer
           const isChosen = i === chosen
           let cls = 'border-line bg-card/80 hover:border-muted'
@@ -33,7 +40,7 @@ export function Quiz({ quiz, storeKey }: { quiz: QuizT; storeKey: string }) {
               className={`flex w-full items-start gap-3 rounded-lg border px-3 py-2 text-left text-sm text-ink transition-colors ${cls}`}
             >
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current font-mono text-[0.62rem] text-muted">
-                {answered && isAnswer ? <Check size={14} /> : answered && isChosen ? <X size={14} /> : String.fromCharCode(65 + i)}
+                {answered && isAnswer ? <Check size={14} /> : answered && isChosen ? <X size={14} /> : String.fromCharCode(65 + pos)}
               </span>
               <span>
                 <Rich text={c} />
@@ -54,6 +61,17 @@ export function Quiz({ quiz, storeKey }: { quiz: QuizT; storeKey: string }) {
                 {correct ? 'Bien vu !' : 'Pas tout à fait'}
               </div>
               <Rich text={quiz.explanation} />
+              {!correct && (
+                <button
+                  className="mt-2 flex items-center gap-1.5 font-mono text-xs text-ink underline-offset-4 hover:underline"
+                  onClick={() => {
+                    setAttempt((a) => a + 1)
+                    retry(storeKey)
+                  }}
+                >
+                  <RotateCcw size={12} /> Réessayer
+                </button>
+              )}
             </div>
           </motion.div>
         )}

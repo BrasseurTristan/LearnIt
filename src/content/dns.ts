@@ -57,7 +57,7 @@ export const dns: Lesson = {
       title: 'Le stub resolver demande, le résolveur récursif cherche',
       badge: 'CONCEPT',
       body: [
-        'Dans ton système, un petit composant, le **stub resolver** (résolveur minimal), reçoit la question des applications. Il ne cherche rien lui-même : il la transmet au résolveur configuré, en **UDP sur le port 53**.',
+        'Dans ton système, un petit composant, le **stub resolver** (résolveur minimal), reçoit la question des applications. Il ne cherche rien lui-même : il la transmet au résolveur configuré, en **UDP sur le port 53** (en TCP si la réponse est trop longue).',
         'Ce résolveur, le **recursive resolver** (résolveur récursif), fait tout le travail : il interroge les serveurs nécessaires et rend une réponse finale. Chez toi, c’est souvent ta box (qui relaie vers celui de l’opérateur), ou un service public comme `1.1.1.1` ou `9.9.9.9`.',
         'Son adresse arrive en général par DHCP, avec ton IP. Sur Linux, tu la retrouves dans `/etc/resolv.conf` ou avec `resolvectl status` ; sur macOS, avec `scutil --dns`.',
       ],
@@ -204,7 +204,7 @@ export const dns: Lesson = {
           'Tu changes l’adresse de `cloud.exemple.fr`, dont l’enregistrement `A` avait un TTL de 86 400 s. Une heure plus tard, un ami voit encore l’ancienne adresse. Pourquoi ?',
         choices: [
           'Le serveur autoritaire n’a pas encore pris la modification',
-          'Le résolveur de ton ami a l’ancienne réponse en cache, valable jusqu’à 24 h',
+          'Le résolveur de ton ami garde l’ancienne réponse en cache',
           'Les serveurs racine ne se mettent à jour qu’une fois par jour',
           'Le DNS met toujours 24 h à se propager, quel que soit le TTL',
         ],
@@ -249,6 +249,7 @@ export const dns: Lesson = {
           { text: 'Enfin, la résolution complète : avec `+trace`, c’est `dig` lui-même qui part de la racine et suit chaque renvoi.', code: 'dig +trace www.wikipedia.org' },
         ],
         check: [
+          'Étape 2 : si `/etc/resolv.conf` ne contient que `127.0.0.53`, c’est le relais local de systemd-resolved ; le vrai résolveur est celui qu’affiche `resolvectl status`.',
           'Étape 3 : `status: NOERROR`, des flags `rd ra`, et un `CNAME` : `www.wikipedia.org` est un alias de `dyna.wikimedia.org`, qui porte l’`A`. Au second lancement, le TTL a baissé et `Query time` tombe à quelques ms : c’est le cache.',
           'Étape 4 : plusieurs lignes `MX` avec leur priorité (par ex. `5 gmail-smtp-in.l.google.com.`), des serveurs `ns0.wikimedia.org.`…, et `one.one.one.one.` pour l’inverse de `1.1.1.1`.',
           'Étape 5 : quatre blocs, les 13 serveurs `a` à `m.root-servers.net` pour `.`, puis les serveurs de `org.`, puis ceux de `wikipedia.org`, puis la réponse finale.',

@@ -50,8 +50,9 @@ export const dynamicRouting: Lesson = {
       title: 'Les limites des routes statiques',
       badge: 'PROBLÈME',
       body: [
-        'Les routes statiques vont très bien tant que le réseau tient sur un tableau blanc. Mais chacune est tapée à la main, sur **chaque** routeur, pour l’aller **et** le retour : avec 10 réseaux et 5 routeurs, ce sont des dizaines de lignes à garder cohérentes.',
+        'Une route statique se tape à la main, sur **chaque** routeur, pour l’aller **et** le retour : avec 10 réseaux et 5 routeurs, ce sont des dizaines de lignes à garder cohérentes.',
         'Surtout, une route statique est **aveugle**. Si le lien qu’elle désigne casse au milieu, elle reste en place et envoie le trafic dans le vide, même si un autre chemin existe juste à côté.',
+        'On peut prévoir une **floating static route** (route statique de secours) : même réseau, autre voisin, priorité plus faible (une métrique ou une « distance » plus haute). Mais elle ne prend le relais que si la première disparaît, en général parce que l’interface tombe.',
       ],
       show: all,
       packets: [
@@ -229,8 +230,8 @@ export const dynamicRouting: Lesson = {
       quiz: {
         question: 'Pourquoi ton opérateur et Cloudflare n’échangent-ils pas leurs routes avec OSPF ?',
         choices: [
-          'OSPF est trop lent pour Internet',
-          'OSPF suppose une seule organisation qui partage toute sa carte ; entre organisations, on échange des préfixes selon des politiques, avec BGP',
+          'OSPF met jusqu’à 40 s à détecter une panne : trop lent pour Internet',
+          'OSPF suppose une seule organisation, qui partage toute sa carte',
           'OSPF ne fonctionne qu’en IPv6',
           'Cloudflare n’utilise que des routes statiques',
         ],
@@ -322,7 +323,7 @@ export const dynamicRouting: Lesson = {
         ],
         questions: [
           {
-            q: 'Pourquoi une route statique de secours (distance plus haute) ne sauve-t-elle pas d’une panne au milieu d’un lien ?',
+            q: 'Pourquoi une route statique de secours (métrique ou distance plus haute) ne sauve-t-elle pas d’une panne au milieu d’un lien ?',
             a: 'Elle ne s’active que si la route principale disparaît, c’est-à-dire si l’interface tombe. Quand le lien casse entre deux switchs, l’interface reste allumée : la route principale reste, et le trafic part dans le vide.',
           },
           {

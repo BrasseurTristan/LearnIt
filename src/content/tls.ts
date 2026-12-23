@@ -90,7 +90,7 @@ export const tls: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Qui a signé ? Une **CA** (autorité de certification). Une **root CA** (autorité racine) comme ISRG Root X1, celle de Let’s Encrypt, est livrée avec ton système et ton navigateur, dans leur **trust store** (magasin de confiance).',
-        'La racine, gardée hors ligne, ne signe pas directement les sites : elle signe des certificats intermédiaires, qui signent les certificats des serveurs. Le serveur envoie son certificat et l’intermédiaire ; le navigateur remonte la chaîne jusqu’à une racine qu’il connaît.',
+        'La racine, gardée hors ligne, ne signe pas directement les sites : elle signe des intermédiaires, qui signent les certificats des serveurs. Le serveur envoie son certificat et le ou les intermédiaires ; le navigateur remonte la chaîne jusqu’à une racine qu’il connaît.',
         'Oublier d’envoyer l’intermédiaire est une erreur classique : ça marche dans un navigateur qui l’a en cache, et ça casse dans `curl`.',
       ],
       show: chain,
@@ -107,7 +107,7 @@ export const tls: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Let’s Encrypt est une CA gratuite et entièrement automatisée. On lui parle avec **ACME** (Automatic Certificate Management Environment), un protocole normalisé par la RFC 8555 : ton serveur demande un certificat, la CA lui lance un défi pour prouver qu’il contrôle le nom, puis signe.',
-        'Ses certificats durent **90 jours**, et la durée maximale de tous les certificats publics va encore baisser d’ici 2029. Le renouvellement doit donc être automatique : certbot, acme.sh, ou le reverse proxy lui-même (Caddy, Traefik) s’en chargent, en général quand il reste 30 jours.',
+        'Ses certificats durent **90 jours** par défaut ; ce sera **64 jours** à partir du 10 février 2027, puis **45** à partir du 16 février 2028. Le renouvellement doit donc être automatique : certbot, acme.sh ou le reverse proxy (Caddy, Traefik) s’en chargent, vers les deux tiers de la durée.',
       ],
       show: acme,
       packets: [
@@ -116,8 +116,8 @@ export const tls: Lesson = {
         { path: ['site', 'le', 'site'], kind: 'req', returnKind: 'res', delay: 3, dur: 2 },
       ],
       metrics: [
-        { label: 'Durée d’un certificat', value: 90, unit: 'jours' },
-        { label: 'Renouvelé quand il reste', value: 30, unit: 'jours' },
+        { label: 'Durée par défaut fin 2026', value: 90, unit: 'jours' },
+        { label: 'À partir de février 2028', value: 45, unit: 'jours' },
       ],
     },
     {
@@ -127,6 +127,7 @@ export const tls: Lesson = {
       body: [
         'Avec le challenge **HTTP-01**, ton client ACME dépose un fichier, et Let’s Encrypt vient le lire à `http://jellyfin.example.com/.well-known/acme-challenge/<jeton>`, sur le **port 80**, depuis Internet.',
         'Simple, mais exigeant : le nom doit pointer vers ton IP publique et le port 80 doit être ouvert vers le reverse proxy. Impossible pour un service interne, et impossible d’obtenir un **wildcard** (certificat générique), de la forme `*.example.com`.',
+        'Variante : **TLS-ALPN-01** (défi sur le port 443), que certains reverse proxys gèrent seuls. Le port 80 n’est plus nécessaire, mais les limites sont les mêmes.',
       ],
       show: acme,
       labels: [{ id: 'l-http', node: 'le', text: 'GET :80/.well-known/acme-challenge/…', tone: 'code', dy: 90 }],
@@ -138,7 +139,7 @@ export const tls: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Avec **DNS-01**, ton client crée un enregistrement **TXT** `_acme-challenge.example.com` chez ton hébergeur DNS, via son API. Let’s Encrypt interroge le DNS, et ne vient jamais frapper chez toi.',
-        'Aucun port à ouvrir : tu obtiens un vrai certificat pour `nas.home.example.com`, même s’il ne pointe que vers `192.168.10.50` dans ton DNS local. Et c’est le seul moyen d’avoir un wildcard `*.home.example.com`.',
+        'Aucun port à ouvrir : tu obtiens un vrai certificat pour `nas.home.example.com`, même s’il ne pointe que vers `192.168.10.50` dans ton DNS local. Et c’est la méthode à utiliser pour un wildcard `*.home.example.com`.',
         'Le prix : un jeton d’API capable de modifier ta zone DNS. Restreins-le à cette zone, et garde-le comme un mot de passe.',
       ],
       show: all,
@@ -165,12 +166,12 @@ export const tls: Lesson = {
       title: 'Le certificat auto-signé et l’alerte',
       badge: 'PROBLÈME',
       body: [
-        'Proxmox, le NAS ou la box arrivent avec un certificat **self-signed** (auto-signé) : signé par lui-même, il ne remonte à aucune racine connue. Le navigateur affiche une alerte pleine page.',
+        'Le NAS ou la box arrivent souvent avec un certificat **self-signed** (auto-signé), signé par lui-même. Celui de Proxmox est signé par une CA interne, créée à l’installation. Même effet : aucune racine connue, donc une alerte pleine page.',
         'Le flux est chiffré, mais rien ne prouve que tu parles au bon serveur. Pire, cliquer « continuer » à chaque fois t’apprend à ignorer l’alerte le jour où un vrai imposteur s’interpose.',
         'Mieux : un certificat Let’s Encrypt obtenu en DNS-01 (Proxmox sait le faire seul), ou ta propre CA interne, dont tu installes la racine sur tes appareils.',
       ],
       show: visit,
-      states: { site: { title: 'Proxmox', subtitle: ':8006 · auto-signé', badge: 'non fiable', status: 'warn' } },
+      states: { site: { title: 'Proxmox', subtitle: ':8006 · CA interne', badge: 'non fiable', status: 'warn' } },
       packets: [
         { path: ['site', 'browser'], kind: 'res', delay: 0, dur: 1.2 },
         { path: ['browser', 'site'], kind: 'err', delay: 1.3, dur: 1 },
@@ -222,8 +223,8 @@ export const tls: Lesson = {
           { text: 'Fabrique toi-même un certificat auto-signé et lis-le :', code: 'openssl req -x509 -newkey rsa:2048 -nodes -keyout test.key -out test.crt -days 30 -subj "/CN=test.local"\nopenssl x509 -in test.crt -noout -issuer -subject -dates' },
         ],
         check: [
-          '`-showcerts` affiche **au moins deux** certificats : celui du site et l’intermédiaire ; la racine n’est pas envoyée.',
-          '`notBefore` et `notAfter` encadrent la période de validité ; pour un certificat Let’s Encrypt, environ 90 jours d’écart.',
+          '`-showcerts` affiche **au moins deux** certificats : celui du site et l’intermédiaire. Un de plus peut apparaître : une racine récente signée par une plus ancienne. La racine finale n’est pas envoyée.',
+          '`notBefore` et `notAfter` encadrent la période de validité ; pour un certificat Let’s Encrypt, 90 jours d’écart au plus (moins à partir de février 2027).',
           'Le SAN liste les noms couverts, sous la forme `DNS:…`.',
           '`curl` vers Proxmox échoue avec une erreur « SSL certificate problem » : sa chaîne ne remonte à aucune racine de ton trust store.',
           'Pour ton certificat de test, `issuer` et `subject` sont **identiques** : c’est la définition d’un auto-signé.',
@@ -255,21 +256,22 @@ export const tls: Lesson = {
             items: [
               'Clé publique + noms (**SAN**) + dates + signature d’une **CA**.',
               'Chaîne : certificat du serveur → intermédiaire → racine du trust store.',
-              'Le serveur envoie aussi l’intermédiaire ; jamais la racine.',
+              'Le serveur envoie aussi l’intermédiaire ; la racine est déjà chez le client.',
             ],
           },
           {
             heading: 'Let’s Encrypt',
             items: [
-              '**ACME** (RFC 8555), certificats de 90 jours, renouvellement automatique.',
+              '**ACME** (RFC 8555), certificats de 90 jours (45 en 2028), renouvellement automatique.',
               '**HTTP-01** : port 80 public, pas de wildcard.',
+              '**TLS-ALPN-01** : port 443 public, pas de wildcard.',
               '**DNS-01** : enregistrement TXT, services internes et wildcard possibles.',
             ],
           },
           {
             heading: 'Pièges',
             items: [
-              'Le renouvellement manuel qu’on oublie au bout de 90 jours.',
+              'Le renouvellement manuel qu’on finit par oublier.',
               'Cliquer « continuer » sur l’alerte d’un auto-signé par habitude.',
               'Les journaux de Certificate Transparency publient tes noms.',
               'Un jeton d’API DNS trop puissant.',

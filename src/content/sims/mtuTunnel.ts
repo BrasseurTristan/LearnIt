@@ -124,7 +124,7 @@ export const mtuTunnel: SandboxScenario = {
   title: 'Construis-le : le tunnel qui avale les gros paquets',
   situation: [
     'Le NAS de tes parents se sauvegarde chaque nuit sur celui de ton homelab, à travers un tunnel **WireGuard** entre deux passerelles. Les deux LAN sont en Ethernet, MTU **1 500**.',
-    'La box des parents est en **PPPoE** : sa liaison n’accepte que **1 492** octets, et elle jette les paquets trop gros sans prévenir. WireGuard ajoute **60 octets** d’en-têtes (IPv4 + UDP + WireGuard).',
+    'La box des parents est en **PPPoE** : sa liaison n’accepte que **1 492** octets, et, dans cet exemple, elle jette les paquets trop gros sans les fragmenter ni prévenir. WireGuard ajoute **60 octets** d’en-têtes (IPv4 + UDP + WireGuard).',
     'Bonus : le pare-feu du NAS des parents jette tout l’ICMP entrant. Règle la MTU de wg0 et le MSS clamping des passerelles.',
   ],
   goal: 'La sauvegarde de 200 Mo passe en moins de 20 s.',

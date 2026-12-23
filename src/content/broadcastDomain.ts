@@ -174,7 +174,7 @@ export const broadcastDomain: Lesson = {
       body: [
         'Un routeur **ne relaie jamais** un broadcast Ethernet : chacune de ses interfaces est la frontière d’un domaine de diffusion. Le broadcast du PC s’arrête au routeur ; celui du NAS reste dans la baie.',
         'Entre les deux réseaux, seul passe le trafic **unicast routé** : un paquet IP adressé à une machine précise de l’autre sous-réseau. Le PC joint toujours le NAS, mais il n’entend plus ses bavardages.',
-        'Pour découper ton homelab, il faudrait donc un routeur et une prise par réseau… ou des **VLAN**, qui font la même chose sur un seul switch : c’est la leçon suivante.',
+        'Pour découper ton homelab, il faudrait donc un routeur et une prise par réseau… ou des **VLAN**, qui font la même chose sur un seul switch : c’est le sujet de la leçon « VLAN et trunk 802.1Q ».',
       ],
       show: all,
       focus: ['rt'],

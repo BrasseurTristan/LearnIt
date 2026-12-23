@@ -94,7 +94,7 @@ export const portForward: Lesson = {
       title: 'Internet frappe à toutes les portes',
       badge: 'PROBLÈME',
       body: [
-        'Ce port n’est pas ouvert « pour ton ami » : il est ouvert **pour tout Internet**. Des robots balaient en continu toutes les adresses IPv4 ; avec une bonne connexion, un outil comme masscan couvre l’espace entier sur un port en quelques minutes, et des moteurs comme Shodan ou Censys publient ce qu’ils trouvent.',
+        'Ce port n’est pas ouvert « pour ton ami » : il est ouvert **pour tout Internet**. Des robots balaient en continu toutes les adresses IPv4 ; avec une connexion à 10 Gbit/s, un outil comme masscan couvre l’espace entier sur un port en quelques minutes, et des moteurs comme Shodan ou Censys publient ce qu’ils trouvent.',
         'Chaque port ouvert agrandit l’**attack surface** (surface d’attaque) : le service derrière doit tenir face à des inconnus, avec ses failles et ses mots de passe faibles. Un SSH exposé reçoit des milliers de tentatives par jour.',
       ],
       show: noProxy,
@@ -119,8 +119,9 @@ export const portForward: Lesson = {
       title: 'Une seule porte : le reverse proxy en 443',
       badge: 'CONCEPT',
       body: [
-        'La bonne pratique : une seule redirection, **443 → reverse proxy**. Le **reverse proxy** (proxy inverse) reçoit toutes les connexions HTTPS, regarde le nom demandé grâce au **SNI** (Server Name Indication, le nom envoyé au début de la connexion TLS) et relaie vers le bon service.',
-        'Il chiffre le flux (ton ami n’envoie plus son mot de passe en clair sur 8096), et il ne publie que les noms que tu as choisis : `jellyfin.example.com` mène à Jellyfin, tout autre nom ne mène nulle part.',
+        'La bonne pratique : une seule redirection, **443 → reverse proxy**. Le **reverse proxy** (proxy inverse) est un serveur web placé devant tes services : il reçoit toutes les connexions et relaie chacune vers le bon.',
+        'Il parle en **TLS** (chiffrement du web, le « S » de HTTPS) : le mot de passe de ton ami ne circule plus en clair. Dès le début de la connexion, le **SNI** (nom du site demandé) lui dit où aiguiller : `jellyfin.example.com` mène à Jellyfin, tout autre nom ne mène nulle part.',
+        'Ces notions sont détaillées dans les leçons TLS et Reverse proxy. Attention : Jellyfin reste exposé derrière, tiens-le à jour.',
       ],
       show: all,
       focus: ['proxy'],
@@ -138,7 +139,7 @@ export const portForward: Lesson = {
       title: 'Ce qui ne s’expose jamais',
       badge: 'ASTUCE',
       body: [
-        'Les interfaces d’administration restent **à l’intérieur** : Proxmox (8006), SSH (22), l’interface du NAS, celle de la box, une base de données, l’API Docker. Pour les atteindre de l’extérieur, on passe par un VPN, sujet de la leçon suivante.',
+        'Les interfaces d’administration restent **à l’intérieur** : Proxmox (8006), SSH (22), l’interface du NAS, celle de la box, une base de données, l’API Docker. Pour les atteindre de l’extérieur, on passe par un **VPN** (tunnel chiffré vers ton réseau), détaillé dans la leçon « VPN avec WireGuard ».',
         'Méfie-toi aussi de l’option « DMZ » des box : c’est un **DMZ host** (hôte exposé), qui envoie **tous** les ports non redirigés vers une seule machine. Rien à voir avec une vraie zone DMZ isolée par un pare-feu.',
       ],
       show: all,
@@ -150,7 +151,7 @@ export const portForward: Lesson = {
       title: 'Fail2ban et CrowdSec : bannir les insistants',
       badge: 'CONCEPT',
       body: [
-        'Même le seul service exposé subira du **brute force** (essais de mots de passe en rafale). **Fail2ban** lit les journaux et, après un nombre d’échecs donné, bannit l’adresse fautive dans le pare-feu ; par défaut, 5 échecs en 10 minutes valent 10 minutes de bannissement.',
+        'Même le seul service exposé subira du **brute force** (essais de mots de passe en rafale). **Fail2ban** lit les journaux et, après un nombre d’échecs donné, bannit l’adresse fautive dans le pare-feu ; par défaut, 5 échecs en 10 minutes valent 10 minutes de bannissement. Mais rien n’est surveillé d’office : il faut activer une « jail » par service.',
         '**CrowdSec** suit la même idée et ajoute une liste partagée : les adresses repérées comme malveillantes chez d’autres utilisateurs sont bloquées chez toi avant même leur premier essai.',
       ],
       show: all,
@@ -174,7 +175,7 @@ export const portForward: Lesson = {
         choices: [
           'Activer la DMZ de la box vers le serveur Jellyfin',
           'Rediriger 8096 vers Jellyfin et activer UPnP pour les autres services',
-          'Rediriger 443 vers un reverse proxy qui ne publie que Jellyfin, UPnP désactivé',
+          'Rediriger 443 vers un proxy qui ne publie que Jellyfin, sans UPnP',
           'Rediriger 443 vers le reverse proxy, et 8006 pour gérer Proxmox en déplacement',
         ],
         answer: 2,
@@ -209,6 +210,7 @@ export const portForward: Lesson = {
         ],
         check: [
           'Si l’adresse WAN de la box est **égale** à celle de `ifconfig.me`, tu as une IP publique : les redirections sont possibles.',
+          'Exception : chez Free, l’IPv4 peut être partagée entre abonnés, chacun n’ayant qu’une plage de ports. Vérifie la « plage de ports » dans l’état de ta Freebox ; si 443 n’y est pas, l’espace abonné permet de demander une IPv4 fixe full-stack (choix irréversible).',
           'Si l’adresse WAN commence par `100.64` à `100.127` (la plage 100.64.0.0/10), ou est privée, tu es derrière un **CGNAT** : aucune redirection ne marchera, il faudra un tunnel sortant (VPN maillé, VPS).',
           '`ss` montre `0.0.0.0:8096` ou `*:8096` pour un service joignable depuis le réseau, `127.0.0.1:…` pour un service local uniquement.',
           'La liste des redirections ne contient que des entrées que tu reconnais ; idéalement une seule, 443.',
@@ -256,6 +258,7 @@ export const portForward: Lesson = {
               '**UPnP** actif : les appareils s’exposent seuls.',
               'L’option « DMZ » de la box : tous les ports vers une machine.',
               'Le CGNAT (100.64.0.0/10) : les redirections n’ont aucun effet.',
+              'Une IPv4 partagée (Free) : seule une plage de ports est à toi.',
             ],
           },
         ],

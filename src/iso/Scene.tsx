@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
-import type { IsoLabel, IsoNode, NodeState, PacketSpec, Scene } from './types'
-import { edgeGroundPoints, iso, isoP, monoWidth, nodeCenter, nodeHeight, nodeSize, polyLength, type XY } from './projection'
+import type { IsoLabel, NodeState, PacketSpec, Scene } from './types'
+import { edgeGroundPoints, iso, polyLength, type XY } from './projection'
+import { fitView, layoutAndFit, layoutScene, type Insets } from './layout'
 import { NodeView } from './Node'
 import { ArrowDefs, EdgeView } from './Edge'
 import { LabelView } from './Label'
@@ -25,24 +26,15 @@ export interface SceneViewProps {
   overlay?: ReactNode
   className?: string
   padding?: number
-  /** Espace réservé (fraction de la hauteur) au-dessus et en dessous du schéma. */
-  reserveTop?: number
-  reserveBottom?: number
-  /** Espace réservé à droite (fraction de la largeur). */
-  reserveRight?: number
+  /** Zones libres possibles autour de l’interface (px) ; la plus favorable au schéma est retenue. */
+  zones?: Insets[]
+  /** Garde le même cadrage quand les états changent (simulation). */
+  steady?: boolean
 }
 
-export function labelAnchor(label: IsoLabel, nodes: Map<string, IsoNode>): XY | null {
-  let p: XY
-  if (label.node) {
-    const n = nodes.get(label.node)
-    if (!n) return null
-    p = nodeCenter(n)
-  } else if (label.at) {
-    p = isoP(label.at)
-  } else return null
-  return { x: p.x + (label.dx ?? 0), y: p.y + (label.dy ?? 0) }
-}
+const NO_LABELS: IsoLabel[] = []
+const NO_STATES: Record<string, NodeState> = {}
+const NO_ZONES: Insets[] = []
 
 /** Trajet écran d'un nœud à l'autre en suivant le lien qui les relie. */
 export function hopPolyline(scene: Scene, a: string, b: string): XY[] | null {
@@ -82,69 +74,60 @@ export function buildPackets(scene: Scene, specs: PacketSpec[], prefix = 'p'): P
   return out
 }
 
-function bounds(scene: Scene, visible: (id: string) => boolean, extra: IsoLabel[], pad: number) {
-  let x0 = Infinity
-  let y0 = Infinity
-  let x1 = -Infinity
-  let y1 = -Infinity
-  const add = (p: XY) => {
-    x0 = Math.min(x0, p.x)
-    y0 = Math.min(y0, p.y)
-    x1 = Math.max(x1, p.x)
-    y1 = Math.max(y1, p.y)
-  }
-  const nodes = new Map(scene.nodes.map((n) => [n.id, n]))
-  for (const n of scene.nodes) {
-    if (!visible(n.id)) continue
-    const s = nodeSize(n)
-    const h = nodeHeight(n) + (n.shape === 'laptop' ? 1.3 : 0) + 0.8
-    add(iso(n.at[0] - s, n.at[1] + s, 0))
-    add(iso(n.at[0] + s, n.at[1] - s, 0))
-    add(iso(n.at[0] - s, n.at[1] - s, h))
-    add(iso(n.at[0] + s, n.at[1] + s, -1))
-  }
-  for (const l of [...scene.labels.filter((l) => visible(l.id)), ...extra]) {
-    const a = labelAnchor(l, nodes)
-    if (!a) continue
-    const w = monoWidth(l.text, 14) + 30 + (l.icon ? 22 : 0)
-    add({ x: a.x - w / 2, y: a.y - 18 })
-    add({ x: a.x + w / 2, y: a.y + 18 })
-  }
-  if (!isFinite(x0)) return { x: -200, y: -150, w: 400, h: 300 }
-  return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 }
+/** Ce qui change la place des textes : la longueur d’un badge est arrondie pour qu’un compteur ne fasse rien trembler. */
+function layoutKey(states: Record<string, NodeState>): string {
+  return Object.entries(states)
+    .map(([id, s]) => [id, s.title, s.subtitle, s.scale, s.status === 'down', s.load !== undefined, s.badge && Math.ceil(s.badge.length / 4)].join('|'))
+    .join(';')
 }
 
 export function SceneView({
   scene,
   show,
-  states = {},
+  states = NO_STATES,
   focus,
-  extraLabels = [],
+  extraLabels = NO_LABELS,
   packets = [],
   t = 0,
   interactive = true,
   overlay,
   className,
-  padding = 50,
-  reserveTop = 0,
-  reserveBottom = 0,
-  reserveRight = 0,
+  padding = 24,
+  zones = NO_ZONES,
+  steady,
 }: SceneViewProps) {
-  const visibleSet = useMemo(() => (show ? new Set(show) : null), [show])
+  const showKey = show?.join(' ')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const visibleSet = useMemo(() => (show ? new Set(show) : null), [showKey])
   const visible = (id: string) => !visibleSet || visibleSet.has(id)
   const focusSet = focus ? new Set(focus) : null
   const dim = (id: string) => !!focusSet && !focusSet.has(id)
   const nodes = useMemo(() => new Map(scene.nodes.map((n) => [n.id, n])), [scene])
 
-  const fit = useMemo(
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 900, h: 560 })
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el) return
+    const measure = () => el.clientWidth && el.clientHeight && setSize({ w: el.clientWidth, h: el.clientHeight })
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const statesKey = layoutKey(states)
+  const zonesKey = JSON.stringify(zones)
+  const { layout, view: fit } = useMemo(
     () => {
-      const b = bounds(scene, visible, extraLabels, padding)
-      const h = b.h / Math.max(0.2, 1 - reserveTop - reserveBottom)
-      const w = b.w / Math.max(0.2, 1 - reserveRight)
-      return { x: b.x, y: b.y - h * reserveTop, w, h }
+      const minText = interactive ? (size.w < 640 ? 8.5 : 10) : 0
+      if (!steady) return layoutAndFit((k) => layoutScene(scene, visible, states, extraLabels, k), size.w, size.h, zones, padding, minText)
+      // cadrage calculé une fois sur la scène complète, textes replacés selon l’état courant
+      const base = layoutAndFit((k) => layoutScene(scene, () => true, NO_STATES, extraLabels, k), size.w, size.h, zones, padding, minText)
+      return { ...base, layout: layoutScene(scene, visible, states, extraLabels, base.k), view: fitView(base.layout.bounds, size.w, size.h, zones, padding) }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scene, visibleSet, extraLabels, padding, reserveTop, reserveBottom, reserveRight],
+    [scene, visibleSet, statesKey, extraLabels, padding, zonesKey, size.w, size.h, interactive, steady],
   )
 
   const [zoom, setZoom] = useState(1)
@@ -178,10 +161,11 @@ export function SceneView({
     .filter((n) => visible(n.id))
     .sort((a, b) => a.at[0] + a.at[1] - (b.at[0] + b.at[1]))
 
+  const extraIds = new Set(extraLabels.map((l) => l.id))
   const labels = [...scene.labels.filter((l) => visible(l.id)), ...extraLabels]
 
   return (
-    <div className={`relative h-full w-full overflow-hidden bg-paper ${className ?? ''}`}>
+    <div ref={boxRef} className={`relative h-full w-full overflow-hidden bg-paper ${className ?? ''}`}>
       <motion.svg
         ref={svgRef}
         className={`absolute inset-0 h-full w-full ${interactive ? 'touch-none' : ''}`}
@@ -225,20 +209,21 @@ export function SceneView({
         <AnimatePresence>
           {sortedNodes.map((n) => (
             <motion.g key={n.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <NodeView node={n} state={states[n.id]} dimmed={dim(n.id)} layer="overlay" />
+              <NodeView node={n} state={states[n.id]} dimmed={dim(n.id) && !states[n.id]?.badge} layer="overlay" layout={layout.nodes.get(n.id)} />
             </motion.g>
           ))}
         </AnimatePresence>
         <AnimatePresence>
           {labels.map((l) => {
-            const a = labelAnchor(l, nodes)
-            if (!a) return null
-            return <LabelView key={l.id + l.text} label={l} at={a} dimmed={dim(l.id)} />
+            const p = layout.labels.get(l.id)
+            if (!p) return null
+            // une étiquette propre à l’étape porte l’information du moment : jamais estompée
+            return <LabelView key={l.id + l.text} label={l} box={p.box} at={p.at} dimmed={!extraIds.has(l.id) && dim(l.id)} />
           })}
         </AnimatePresence>
       </motion.svg>
       {interactive && (
-        <div className="no-print absolute right-4 top-1/2 flex -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line bg-card/80 backdrop-blur">
+        <div className="no-print absolute bottom-2 right-2 flex md:bottom-auto md:right-4 md:top-1/2 md:-translate-y-1/2 md:flex-col overflow-hidden rounded-lg border border-line bg-card/80 backdrop-blur">
           <button className="flex h-8 w-8 items-center justify-center text-ink hover:bg-subtle" aria-label="Zoomer" onClick={() => setZoom((z) => Math.min(3, z * 1.25))}>
             <Plus size={14} />
           </button>

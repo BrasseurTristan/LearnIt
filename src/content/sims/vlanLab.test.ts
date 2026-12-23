@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { simulateVlanLab } from './vlanLab'
 
-const good = { 'p-srv': 'a10', 'p-nvr': 'a20', 'p-cam': 'a20', 'p-guest': 'a30', uplink: 'trunk', fw: 'isolate-iot' }
+const good = { 'p-srv': 'a20', 'p-nvr': 'a40', 'p-cam': 'a40', 'p-guest': 'a50', uplink: 'trunk', fw: 'isolate-iot' }
 const run = (over: Record<string, string> = {}) => simulateVlanLab({ placed: {}, settings: { ...good, ...over } })
 
 describe('Trois réseaux sur un switch', () => {
@@ -33,7 +33,7 @@ describe('Trois réseaux sur un switch', () => {
     expect(r.checks[2].ok).toBe(false)
   })
   it('échoue si le NVR est rangé avec les serveurs', () => {
-    const r = run({ 'p-nvr': 'a10' })
+    const r = run({ 'p-nvr': 'a20' })
     expect(r.checks[2].ok).toBe(false)
     expect(r.insight).toContain('deux VLAN différents')
   })

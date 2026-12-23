@@ -27,15 +27,16 @@ function target(config: SimConfig, port: number, t: number, host?: string): stri
   const open = ports === 'all' ? true : ports.has(port)
   if (!open) return null
   const routes = config.settings.routes ?? 'all'
-  if (port === 5001 && ports !== 'all') return ['box', 'nas']
+  const upnp = (config.settings.upnp ?? 'on') === 'on' && t >= UPNP_AT
+  if (port === 5001 && upnp) return ['box', 'nas']
+  // DMZ : tout arrive sur l’hôte Proxmox, même ce qui n’y écoute pas. Le proxy et Jellyfin ont leur propre IP.
+  if (ports === 'all') return ['box', 'sw', 'pve']
   if (port === 443) {
     // Le reverse proxy aiguille selon le nom demandé.
     if (host === 'proxmox' && routes === 'all') return ['box', 'sw', 'proxy', 'sw', 'pve']
     return ['box', 'sw', 'proxy']
   }
   if (port === 8096) return ['box', 'sw', 'jelly']
-  if (port === 22 || port === 8006) return ['box', 'sw', 'pve']
-  // DMZ : tout arrive sur le serveur, même ce qui n’écoute pas.
   return ['box', 'sw', 'pve']
 }
 
@@ -50,7 +51,7 @@ export function simulatePortForward(config: SimConfig): SimResult {
   let adminHits = 0
   let k = 0
 
-  const viaProxy = fwd === 'proxy' || fwd === 'many' || fwd === 'dmz'
+  const viaProxy = fwd === 'proxy' || fwd === 'many'
   const jellyOk = viaProxy || fwd === 'jelly'
   const https = viaProxy
 
@@ -63,7 +64,8 @@ export function simulatePortForward(config: SimConfig): SimResult {
       } else if (fwd === 'jelly') {
         events.push({ t, path: ['ami', 'box', 'sw', 'jelly'], kind: 'req', dur: 1.4 })
         events.push({ t: t + 1.4, path: ['jelly', 'sw', 'box', 'ami'], kind: 'res', dur: 1.4 })
-      } else events.push({ t, path: ['ami', 'box'], kind: 'err', dur: 0.9 })
+      } else if (fwd === 'dmz') events.push({ t, path: ['ami', 'box', 'sw', 'pve'], kind: 'err', dur: 1.4 })
+      else events.push({ t, path: ['ami', 'box'], kind: 'err', dur: 0.9 })
     }
     // Les robots sondent l’adresse publique deux fois par seconde.
     if (k % 2 === 1) {
@@ -84,7 +86,7 @@ export function simulatePortForward(config: SimConfig): SimResult {
     const ports = exposedPorts(config, t)
     const badges: SimFrame['badges'] = {}
     badges.box = { text: ports === 'all' ? 'DMZ : tout ouvert' : ports.size ? [...ports].join(', ') : 'rien d’ouvert', status: ports === 'all' || ports.size > 1 ? 'hot' : 'ok' }
-    if (upnp && t >= UPNP_AT && fwd !== 'dmz') badges.nas = { text: 'UPnP : 5001 ouvert', status: 'hot' }
+    if (upnp && t >= UPNP_AT) badges.nas = { text: 'UPnP : 5001 ouvert', status: 'hot' }
     if (adminHits > 0) badges.pve = { text: `${adminHits} sonde${adminHits > 1 ? 's' : ''} admin`, status: 'hot' }
     frames.push({ t, load: {}, down: [], badges, metrics: { ports: ports === 'all' ? 65535 : ports.size, admin: adminHits } })
     k++
@@ -95,7 +97,7 @@ export function simulatePortForward(config: SimConfig): SimResult {
   const adminExposed =
     final === 'all' || [...final].some((p) => ADMIN_PORTS.has(p)) || (viaProxy && routes === 'all')
   const checks = [
-    { label: 'Ton ami regarde un film', ok: jellyOk, detail: jellyOk ? 'Jellyfin répond depuis la 4G' : 'la box jette sa connexion' },
+    { label: 'Ton ami regarde un film', ok: jellyOk, detail: jellyOk ? 'Jellyfin répond depuis la 4G' : fwd === 'dmz' ? 'sa connexion arrive sur Proxmox, pas sur Jellyfin' : 'la box jette sa connexion' },
     { label: 'Au plus 1 port ouvert', ok: count <= 1, detail: final === 'all' ? 'les 65 535 ports TCP' : `${count} port${count > 1 ? 's' : ''} : ${[...final].join(', ') || 'aucun'}` },
     {
       label: 'Aucune interface d’admin joignable',
@@ -113,7 +115,7 @@ function pfInsight(fwd: string, routes: string, upnp: boolean, pass: boolean) {
     return 'Ça tient ! Un seul port, 443, mène au reverse proxy, qui chiffre le flux et ne connaît qu’un nom : jellyfin. Les robots tapent sans arrêt à la porte, mais derrière il n’y a que ce que tu as choisi de montrer.'
   if (fwd === 'none') return 'Sans redirection, la box jette toute connexion qui arrive de l’extérieur : c’est sûr, mais ton ami ne voit rien. Il faut ouvrir une porte, une seule.'
   if (fwd === 'dmz')
-    return 'La DMZ de la box envoie tous les ports vers une seule machine : SSH, Proxmox, tout ce qui écoute est exposé aux robots. C’est l’inverse du moindre privilège.'
+    return 'La DMZ de la box envoie tous les ports vers une seule machine : SSH, Proxmox, tout ce qui écoute est exposé aux robots. Et ton ami ne voit rien : Jellyfin a sa propre adresse, que la DMZ ne vise pas. C’est l’inverse du moindre privilège.'
   if (fwd === 'many') return 'Proxmox (8006) et SSH (22) sont redirigés : les robots les trouvent en quelques minutes et testent des mots de passe. Une interface d’admin ne s’expose pas ; on y accède par VPN.'
   if (upnp) return 'UPnP est actif : le NAS a ouvert lui-même son port 5001 sur la box, sans te demander. Désactive UPnP pour que seules tes redirections existent.'
   if (fwd === 'jelly') return 'Jellyfin est joignable, mais en HTTP sur 8096 : le mot de passe de ton ami circule en clair, et Jellyfin fait face aux robots sans intermédiaire. Passe par le reverse proxy en 443.'
@@ -166,7 +168,7 @@ export const portForwardChallenge: SandboxScenario = {
         { value: 'jelly', label: '8096 → Jellyfin', hint: 'L’ami tape http://203.0.113.42:8096.' },
         { value: 'proxy', label: '443 → reverse proxy', hint: 'L’ami tape https://jellyfin.example.com.' },
         { value: 'many', label: '443 → proxy, 8006 → Proxmox, 22 → SSH', hint: 'Pour tout gérer de l’extérieur.' },
-        { value: 'dmz', label: 'DMZ vers le serveur Proxmox', hint: 'La box envoie tous les ports à cette machine (le proxy y tourne en VM).' },
+        { value: 'dmz', label: 'DMZ vers le serveur Proxmox', hint: 'La box envoie tous les ports à cette seule adresse.' },
       ],
     },
     {

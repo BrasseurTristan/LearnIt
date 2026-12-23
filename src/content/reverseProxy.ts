@@ -71,9 +71,9 @@ export const reverseProxy: Lesson = {
       title: 'Un seul point d’entrée',
       badge: 'CONCEPT',
       body: [
-        'Un **reverse proxy** (proxy inverse) se place devant tous tes services. Il reçoit **toutes** les requêtes entrantes, choisit le bon service, lui transmet la requête, puis renvoie la réponse au client comme si elle venait de lui.',
-        'Chacun de ces services est un **backend** (service en arrière-plan) : le client ne le voit jamais directement. Sur la box, une seule règle de **port forwarding** (redirection de port) : 443 → 192.168.1.5, le proxy.',
-        'À ne pas confondre avec un **forward proxy** (proxy sortant), qui se place devant des **clients** pour sortir sur Internet (filtrage, cache). Le reverse proxy, lui, protège et regroupe des **serveurs**.',
+        'Un **reverse proxy** (proxy inverse) se place devant tous tes services. Il reçoit **toutes** les requêtes, les transmet au bon service, puis renvoie la réponse comme si elle venait de lui.',
+        'Chacun de ces services est un **backend** (service en arrière-plan) : le client ne le voit jamais directement. Sur la box, une seule règle de **port forwarding** (redirection de port) : 443 → 192.168.1.5, le proxy (plus le port 80 si tes certificats passent par HTTP-01).',
+        'À ne pas confondre avec un **forward proxy** (proxy sortant), placé devant des **clients** pour sortir sur Internet. Et il n’authentifie personne : un service publié reste exposé, tiens-le à jour.',
       ],
       show: proxied,
       focus: ['proxy'],
@@ -109,9 +109,9 @@ export const reverseProxy: Lesson = {
       title: 'Terminer TLS au proxy',
       badge: 'CONCEPT',
       body: [
-        'Le proxy fait la **TLS termination** (terminaison TLS) : il détient les certificats de tous les noms, déchiffre la connexion du client, puis parle en HTTP simple aux services, à l’intérieur du LAN. Un seul endroit où gérer les certificats, et des services qui n’ont rien à configurer.',
-        'Les certificats viennent de Let’s Encrypt, gratuitement, grâce au protocole **ACME** (Automatic Certificate Management Environment). Ils durent **90 jours** (Let’s Encrypt raccourcit progressivement cette durée) : le proxy les renouvelle tout seul. Le défi HTTP-01 exige que le port 80 soit joignable ; le défi DNS-01 passe par ton fournisseur DNS et permet un certificat `*.example.com`, même pour des services jamais exposés.',
-        'Variante : le **TLS passthrough** (TLS traversant). Le proxy lit seulement le SNI et transmet la connexion chiffrée sans l’ouvrir ; c’est alors le service qui détient le certificat. Utile, mais le proxy ne peut plus lire ni modifier la requête.',
+        'Le proxy fait la **TLS termination** (terminaison TLS) : il détient les certificats de tous les noms, déchiffre la connexion du client, puis parle en HTTP simple aux services, à l’intérieur du LAN.',
+        'Il obtient et renouvelle seul ses certificats Let’s Encrypt, grâce au protocole **ACME** (Automatic Certificate Management Environment). Pour prouver que le nom est à toi, HTTP-01 utilise le port 80 et TLS-ALPN-01 le port 443. DNS-01 passe par ton fournisseur DNS : lui seul permet `*.example.com` et les services jamais exposés.',
+        'Variante : le **TLS passthrough** (TLS traversant). Le proxy lit seulement le SNI et transmet la connexion chiffrée sans l’ouvrir ; c’est alors le service qui détient le certificat.',
       ],
       show: proxied,
       packets: [
@@ -131,8 +131,8 @@ export const reverseProxy: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Pour Nextcloud, toutes les requêtes viennent désormais de **192.168.1.5**, l’IP du proxy. Ses journaux, sa protection contre les mots de passe devinés et ses alertes « nouvelle connexion » perdent l’IP réelle du visiteur.',
-        'Le proxy ajoute donc des en-têtes : **X-Forwarded-For** (adresse du client d’origine), `X-Forwarded-Proto` (`https`, le protocole d’origine) et `X-Forwarded-Host` (le nom demandé). L’en-tête standardisé `Forwarded` (RFC 7239) fait la même chose, mais reste moins utilisé.',
-        'N’importe qui peut écrire un faux `X-Forwarded-For` : le service ne doit le croire que s’il vient du proxy. C’est la liste des **trusted proxies** (proxys de confiance) : `trusted_proxies` dans Nextcloud et dans Home Assistant (qui exige en plus `use_x_forwarded_for: true`, sinon il répond `400 Bad Request`).',
+        'Le proxy ajoute donc des en-têtes : **X-Forwarded-For** (adresse du client d’origine), `X-Forwarded-Proto` (`https`, le protocole d’origine) et `X-Forwarded-Host` (le nom demandé).',
+        'N’importe qui peut écrire un faux `X-Forwarded-For` : le service ne doit le croire que s’il vient du proxy. C’est la liste des **trusted proxies** (proxys de confiance) : `trusted_proxies` dans Nextcloud et dans Home Assistant (qui exige en plus `use_x_forwarded_for: true`, sinon il répond `400 Bad Request`). Nextcloud veut aussi connaître le nom public : ajoute `cloud.example.com` à `trusted_domains`.',
       ],
       show: proxied,
       focus: ['proxy', 'nc'],
@@ -148,8 +148,8 @@ export const reverseProxy: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Home Assistant, Jellyfin et Nextcloud poussent des mises à jour en direct (état d’une lampe, lecture en cours) par **WebSocket** (canal bidirectionnel persistant) : une connexion qui démarre en HTTP/1.1 avec `Upgrade: websocket`, reçoit `101 Switching Protocols`, puis reste ouverte des heures.',
-        'Les en-têtes `Upgrade` et `Connection` ne concernent qu’un seul saut : le proxy doit les **retransmettre explicitement**. Caddy et Traefik le font tout seuls ; avec Nginx, il faut `proxy_http_version 1.1` et les deux `proxy_set_header`, sinon l’interface de Home Assistant se charge puis reste bloquée.',
-        'Autre piège Nginx : il coupe une connexion silencieuse au bout de **60 s** par défaut (`proxy_read_timeout`). Les applications envoient des pings réguliers pour l’éviter, mais un délai trop court se voit vite.',
+        'Les en-têtes `Upgrade` et `Connection` ne concernent qu’un seul saut : le proxy doit les **retransmettre explicitement**. Caddy et Traefik le font tout seuls ; avec Nginx, il faut deux `proxy_set_header` (et `proxy_http_version 1.1` avant la version 1.29.7), sinon l’interface de Home Assistant se charge puis reste bloquée.',
+        'Autre piège Nginx : il coupe une connexion silencieuse au bout de **60 s** par défaut (`proxy_read_timeout`).',
       ],
       show: proxied,
       packets: [
@@ -166,7 +166,7 @@ export const reverseProxy: Lesson = {
       title: 'Caddy, Traefik, Nginx Proxy Manager',
       badge: 'ASTUCE',
       body: [
-        '**Caddy** : un fichier `Caddyfile` lisible, un bloc par nom (`media.example.com { reverse_proxy 192.168.1.21:8096 }`), et le HTTPS automatique par défaut : il obtient et renouvelle seul les certificats.',
+        '**Caddy** : un fichier `Caddyfile` lisible, un bloc par nom : `media.example.com {`, puis à la ligne `reverse_proxy 192.168.1.21:8096`, puis `}` seul sur sa ligne. Et le HTTPS automatique par défaut : il obtient et renouvelle seul les certificats.',
         '**Traefik** : pensé pour Docker. Il lit les **labels** des conteneurs (`traefik.http.routers.jf.rule` avec une règle `Host(…)`) et crée les routes à leur démarrage. Puissant, un peu plus long à prendre en main.',
         '**Nginx Proxy Manager** : une interface web au-dessus de Nginx. Tu crées un « Proxy Host » par nom, tu coches Let’s Encrypt et « Websockets Support ». Le plus accessible pour débuter, le moins scriptable.',
       ],
@@ -203,14 +203,14 @@ export const reverseProxy: Lesson = {
         question:
           'Derrière ton reverse proxy, Nextcloud et Jellyfin marchent, mais `ha.example.com` répond **400 Bad Request**. Home Assistant tourne et répond en direct sur `http://192.168.1.22:8123`. Que corriger ?',
         choices: [
-          'Ouvrir le port 8123 sur la box',
-          'Déclarer l’IP du proxy dans `trusted_proxies` et activer `use_x_forwarded_for` dans Home Assistant',
-          'Passer le proxy en TLS passthrough',
+          'Ouvrir le port 8123 sur la box, en plus du 443',
+          'Déclarer le proxy de confiance dans Home Assistant',
+          'Passer le proxy en TLS passthrough, pour ne plus déchiffrer au milieu',
           'Renouveler le certificat Let’s Encrypt',
         ],
         answer: 1,
         explanation:
-          'Le service répond, donc le réseau est bon (ce n’est pas un 502) et le certificat aussi (le navigateur a reçu une réponse). Home Assistant refuse les requêtes portant un `X-Forwarded-For` venant d’un proxy qu’il ne connaît pas : il faut lui déclarer le proxy de confiance.',
+          'Le service répond, donc le réseau est bon (ce n’est pas un 502) et le certificat aussi (le navigateur a reçu une réponse). Home Assistant refuse les requêtes portant un `X-Forwarded-For` venant d’un proxy qu’il ne connaît pas : il faut mettre l’IP du proxy dans `trusted_proxies` et activer `use_x_forwarded_for`.',
       },
     },
     {
@@ -295,6 +295,7 @@ export const reverseProxy: Lesson = {
           {
             heading: 'Pièges',
             items: [
+              'Un service publié reste exposé : le proxy n’authentifie personne.',
               '502 : service arrêté ou injoignable depuis le proxy.',
               'Boucle de redirections : le service ignore `X-Forwarded-Proto`.',
               'Accès depuis le LAN : prévoir un **split DNS** plutôt que compter sur le NAT loopback.',

@@ -111,7 +111,7 @@ export function simulateLacp(config: SimConfig): SimResult {
 
 function lacpInsight(o: { mode: string; sw: string; hash: string; suspended: boolean; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! Le bond 802.3ad et le LAG LACP du switch se sont reconnus. Le hachage layer3+4 répartit les quatre flux deux et deux : 500 Mbit/s chacun, 2 Gbit/s au total. Quand le lien 1 tombe, tout passe par le lien 2 : chacun ralentit, personne n’est coupé. Et aucun PC ne dépasse jamais 1 Gbit/s : un flux ne prend qu’un lien.'
+    return 'Ça tient ! Le bond 802.3ad et le LAG LACP du switch se sont reconnus. Dans cet exemple, le hachage layer3+4 répartit les quatre flux deux et deux : 500 Mbit/s chacun, 2 Gbit/s au total. Quand le lien 1 tombe, tout passe par le lien 2 : chacun ralentit, personne n’est coupé. Et aucun PC ne dépasse jamais 1 Gbit/s : un flux ne prend qu’un lien.'
   if (o.suspended)
     return 'Le switch range ses ports dans un LAG LACP et attend des LACPDU que le NAS n’envoie pas. Selon les modèles, les ports restent alors suspendus, ou repassent en ports simples : ici, le NAS disparaît. Les deux bouts doivent parler LACP.'
   if (o.mode === 'single')

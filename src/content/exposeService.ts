@@ -49,7 +49,7 @@ export const exposeService: Lesson = {
     { text: 'Pourquoi rien n’entre chez toi par défaut', atStep: 0 },
     { text: 'Redirection de port et reverse proxy', atStep: 1 },
     { text: 'Le VPN : une porte réservée à tes appareils', atStep: 3 },
-    { text: 'Le tunnel sortant, seule issue derrière un CGNAT', atStep: 4 },
+    { text: 'Le tunnel sortant, pour publier derrière un CGNAT', atStep: 4 },
     { text: 'Choisir selon le public, la confiance et la surface d’attaque', atStep: 5 },
   ],
   steps: [
@@ -75,7 +75,7 @@ export const exposeService: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Le **port forwarding** (redirection de port) dit à la box : « ce qui arrive sur le port TCP 443 de mon adresse publique, envoie-le à `10.0.20.20` ». Une seule redirection, vers un seul équipement.',
-        'Cet équipement est un **reverse proxy** (proxy inverse) : il lit le nom demandé (`films.example.fr`), présente le bon certificat TLS (Let’s Encrypt, renouvelé automatiquement) et transmet à `10.0.20.10:8096`. Dix services, un seul port ouvert.',
+        'Cet équipement est un **reverse proxy** (proxy inverse) : il lit le nom demandé (`films.example.fr`), présente le bon certificat TLS (Let’s Encrypt, renouvelé automatiquement) et transmet à Jellyfin, `10.0.20.30:8096`. Dix services, un seul port ouvert.',
         'Il faut un nom qui pointe vers ton adresse publique ; si elle change, un client de **dynamic DNS** (DNS dynamique) met l’enregistrement à jour.',
       ],
       show: withProxy,
@@ -91,7 +91,7 @@ export const exposeService: Lesson = {
       body: [
         'Un port ouvert est visible de tout Internet. Des scanners balaient en permanence toutes les adresses IPv4 : dans les journaux d’un proxy fraîchement exposé, les premières requêtes étrangères arrivent vite, souvent en quelques minutes.',
         'Ta **attack surface** (surface d’attaque), c’est tout ce qu’un inconnu peut atteindre : le proxy, et chaque application derrière lui. Une faille dans une seule suffit.',
-        'Donc : n’expose que ce qui doit l’être, mets une authentification devant, tiens tout à jour, et bannis les adresses qui insistent (fail2ban, CrowdSec).',
+        'Donc : n’expose que l’indispensable, tiens tout à jour, et bannis les adresses qui insistent (fail2ban, CrowdSec). Un portail d’authentification protège bien un site web, mais bloque les applis TV de Jellyfin : là, exige des mots de passe longs et uniques.',
       ],
       show: [...withProxy, 'bot', 'e-isp-bot'],
       focus: ['bot', 'proxy'],
@@ -108,12 +108,12 @@ export const exposeService: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un **VPN** (Virtual Private Network, réseau privé virtuel) ouvre un tunnel chiffré entre ton téléphone et la maison. Une fois connecté, tu es « dans » ton réseau et tu joins tous les services par leur adresse interne.',
-        'Avec WireGuard, la box redirige un seul port UDP (51820 par convention). Un paquet qui n’est pas signé par une clé connue est ignoré **sans réponse** : pour un scanner, le port a l’air fermé.',
+        'Avec WireGuard, la box redirige un seul port UDP (51820 par convention). Un paquet qui n’est pas signé par une clé connue est ignoré **sans réponse** : un scanner ne peut pas savoir que quelque chose écoute.',
         'Le prix : chaque appareil a besoin d’un client et d’une clé. Parfait pour toi, impossible pour la TV de tes parents.',
       ],
       show: withVpn,
       focus: ['wg', 'me'],
-      labels: [{ id: 'l-wg', node: 'box', text: 'WAN :51820/udp → 10.0.20.30', tone: 'code', dx: 0, dy: -105 }],
+      labels: [{ id: 'l-wg', node: 'box', text: 'WAN :51820/udp → 10.0.20.40', tone: 'code', dx: 0, dy: -105 }],
       packets: [
         { path: ['me', 'isp', 'box', 'wg'], kind: 'hs', delay: 0, dur: 1.4 },
         { path: ['me', 'isp', 'box', 'wg', 'lab', 'wg', 'box', 'isp', 'me'], kind: 'req', returnKind: 'res', delay: 1.4, dur: 3 },
@@ -179,7 +179,7 @@ export const exposeService: Lesson = {
           'Ta box reçoit l’adresse WAN `100.72.4.9`. Tu veux publier un petit site pour des amis, qui n’installeront rien. Quelle méthode fonctionne ?',
         choices: [
           'Rediriger le port 443 de la box vers le serveur',
-          'Un VPN WireGuard avec le port 51820 redirigé',
+          'Un VPN WireGuard, avec le port 51820 redirigé et une clé pour chaque ami',
           'Un tunnel sortant vers un fournisseur, qui reçoit les visiteurs',
           'Désactiver le pare-feu de la box',
         ],
@@ -207,17 +207,20 @@ export const exposeService: Lesson = {
         steps: [
           { text: 'L’adresse IPv4 publique vue de l’extérieur :', code: 'curl -4 https://ifconfig.me' },
           { text: 'Compare avec l’adresse WAN affichée dans la page d’admin de ta box (rubrique Internet ou WAN).' },
-          { text: 'Regarde les premiers sauts vers Internet (macOS et Linux) :', code: 'traceroute -n -m 5 1.1.1.1' },
+          {
+            text: 'Chez Free, regarde aussi la plage de ports dans Freebox OS (état de la Freebox, onglet Internet) : une même IPv4 peut être partagée entre plusieurs abonnés, chacun avec une partie des ports.',
+          },
           { text: 'Sur ton serveur, ce qui écoute en TCP, et pour quel processus :', code: 'sudo ss -tlnp' },
           {
-            text: 'Si tu as une redirection, teste-la depuis le téléphone en partage de connexion (hors de ton réseau), en remplaçant par ton adresse :',
-            code: 'nc -vz -w 5 203.0.113.45 443',
+            text: 'Si tu as une redirection, teste-la depuis le téléphone en partage de connexion (hors de ton réseau), en remplaçant par ton adresse (Linux, puis macOS) :',
+            code: 'nc -vz -w 5 203.0.113.45 443\nnc -vz -G 5 203.0.113.45 443',
           },
         ],
         check: [
-          'Les deux adresses sont identiques : tu as une IPv4 publique, la redirection est possible.',
+          'Les deux adresses sont identiques : tu as une IPv4 publique, la redirection est possible, sauf si ta plage de ports est limitée.',
           'La box affiche une adresse en `100.64.0.0/10` (de 100.64 à 100.127), ou différente de celle de `ifconfig.me` : tu es derrière un CGNAT.',
-          '`ss` montre `0.0.0.0:…` ou `[::]:…` pour ce qui écoute sur toutes les interfaces, `127.0.0.1:…` pour ce qui reste local.',
+          'Freebox dont la plage ne contient pas 443 : demande une adresse IPv4 fixe « full-stack » dans ton Espace Abonné (activation définitive, d’après l’assistance Free, décembre 2026 ; vérifie sur la tienne).',
+          '`ss` montre `0.0.0.0:…`, `*:…` ou `[::]:…` pour ce qui écoute sur toutes les interfaces, `127.0.0.1:…` pour ce qui reste local.',
           '`nc` répond `succeeded` (ou `open`) si la redirection marche, et abandonne au bout de 5 secondes si rien ne répond.',
         ],
         more: [

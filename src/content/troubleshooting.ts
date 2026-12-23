@@ -1,14 +1,15 @@
-import { Film, Globe, Network, Search, ShieldCheck } from 'lucide-react'
+import { Film, Globe, Network, Search, ShieldCheck, Split } from 'lucide-react'
 import type { Lesson } from '../lesson/types'
 import { diagLadder } from './sims/diagLadder'
 
 const base = ['pc', 'sw', 'e-pc-sw', 'l-pc']
 const withGw = [...base, 'gw', 'e-sw-gw']
 const withNet = [...withGw, 'isp', 'e-gw-isp']
-const all = [...withNet, 'dns', 'srv', 'e-dns-sw', 'e-srv-sw']
+const all = [...withNet, 'dns', 'srv', 'app', 'e-dns-sw', 'e-srv-sw', 'e-srv-app']
 
 const toDns = ['pc', 'sw', 'gw', 'sw', 'dns', 'sw', 'gw', 'sw', 'pc']
 const toSrv = ['pc', 'sw', 'gw', 'sw', 'srv', 'sw', 'gw', 'sw', 'pc']
+const toApp = ['pc', 'sw', 'gw', 'sw', 'srv', 'app', 'srv', 'sw', 'gw', 'sw', 'pc']
 
 export const troubleshooting: Lesson = {
   id: 'depannage',
@@ -22,7 +23,8 @@ export const troubleshooting: Lesson = {
     nodes: [
       { id: 'pc', shape: 'laptop', at: [-6, 5] },
       { id: 'dns', shape: 'block', at: [-6, 1], color: 'mint', icon: Search, title: 'DNS local', subtitle: '10.0.20.53', size: 0.9, height: 0.9 },
-      { id: 'srv', shape: 'block', at: [-6, -3.5], color: 'lilac', icon: Film, title: 'Jellyfin', subtitle: '10.0.20.10', size: 0.9, height: 1.2 },
+      { id: 'srv', shape: 'block', at: [-6, -3.5], color: 'lilac', icon: Split, title: 'Reverse\nproxy', subtitle: '10.0.20.20', size: 0.9, height: 1.2 },
+      { id: 'app', shape: 'block', at: [-6, -8], color: 'lilac', icon: Film, title: 'Jellyfin', subtitle: '10.0.20.30', size: 0.9, height: 1.2 },
       { id: 'sw', shape: 'block', at: [-1.5, 1], color: 'sky', icon: Network, title: 'Switch', height: 0.7 },
       { id: 'gw', shape: 'block', at: [3, 1], color: 'rose', icon: ShieldCheck, title: 'Pare-feu', subtitle: '10.0.30.1', height: 1.1 },
       { id: 'isp', shape: 'block', at: [7.5, 1], color: 'stone', icon: Globe, title: 'Internet', height: 1.2 },
@@ -31,6 +33,7 @@ export const troubleshooting: Lesson = {
       { id: 'e-pc-sw', from: 'pc', to: 'sw', via: [[-1.5, 5]] },
       { id: 'e-dns-sw', from: 'dns', to: 'sw' },
       { id: 'e-srv-sw', from: 'srv', to: 'sw', via: [[-1.5, -3.5]] },
+      { id: 'e-srv-app', from: 'srv', to: 'app' },
       { id: 'e-sw-gw', from: 'sw', to: 'gw' },
       { id: 'e-gw-isp', from: 'gw', to: 'isp', style: 'dashed' },
     ],
@@ -78,7 +81,7 @@ export const troubleshooting: Lesson = {
       badge: 'CONCEPT',
       body: [
         '`ip a` (ou `ifconfig` sur macOS) : tu dois voir une adresse dans le bon réseau, ici `10.0.30.112/24` dans le VLAN 30.',
-        'Une adresse en `169.254.x.x` est une **link-local address** (adresse de lien local) que le système s’est donnée faute de réponse DHCP : le serveur DHCP est injoignable (VLAN absent d’un trunk, service arrêté).',
+        'Une adresse en `169.254.x.x` est une **link-local address** (adresse de lien local) que le système s’est donnée faute de réponse DHCP ; sous Linux, tu peux aussi ne voir aucune IPv4. Le serveur DHCP est injoignable (VLAN absent d’un trunk, service arrêté).',
         'Une adresse dans le mauvais réseau (`10.0.40.x` au lieu de `10.0.30.x`) : ton port de switch ou ton SSID est dans le mauvais VLAN. Vérifie aussi `ip route` : une ligne `default via 10.0.30.1`.',
       ],
       show: withGw,
@@ -110,13 +113,13 @@ export const troubleshooting: Lesson = {
       title: 'Niveau 4 : le DNS',
       badge: 'CONCEPT',
       body: [
-        '`dig jellyfin.home.arpa` interroge le **resolver** (résolveur) configuré. `status: NOERROR` et une réponse `10.0.20.10` : le nom va bien. `NXDOMAIN` : le nom n’existe pas. `SERVFAIL` ou un délai : le résolveur a un problème.',
+        '`dig jellyfin.home.arpa` interroge le **resolver** (résolveur) configuré. `status: NOERROR` et une réponse `10.0.20.20` (le proxy) : le nom va bien. `NXDOMAIN` : le nom n’existe pas. `SERVFAIL` ou un délai : le résolveur a un problème.',
         'Pour savoir si c’est ton système ou le serveur, interroge-le directement : `dig @10.0.20.53 jellyfin.home.arpa`. Pour voir quel résolveur ton système utilise : `resolvectl status` (Linux) ou `scutil --dns` (macOS).',
         'Le grand classique : `ping 1.1.1.1` marche, mais aucun nom ne se résout. La panne est au niveau 4, pas plus bas.',
       ],
       show: all,
       focus: ['dns'],
-      labels: [{ id: 'l-l4', node: 'dns', text: 'status: NOERROR · jellyfin.home.arpa. A 10.0.20.10', tone: 'code', dx: 60, dy: -95 }],
+      labels: [{ id: 'l-l4', node: 'dns', text: 'status: NOERROR · jellyfin.home.arpa. A 10.0.20.20', tone: 'code', dx: 60, dy: -95 }],
       packets: [{ path: toDns, kind: 'hs', delay: 0, dur: 3 }],
       states: { dns: { badge: 'DNS ✓', status: 'ok' } },
     },
@@ -125,9 +128,9 @@ export const troubleshooting: Lesson = {
       title: 'Niveau 5 : le port et le pare-feu',
       badge: 'CONCEPT',
       body: [
-        '`nc -vz 10.0.20.10 8096` tente une connexion TCP, sans rien envoyer d’autre. Trois réponses possibles, trois diagnostics différents.',
-        '`succeeded` (ou `open`) : le port accepte, la panne est plus haut. **connection refused** (connexion refusée) : la machine a répondu par un RST, donc le réseau va bien mais rien n’écoute sur ce port (service arrêté, ou qui écoute seulement sur `127.0.0.1`).',
-        'Un **timeout** (délai dépassé) : aucune réponse du tout. Un paquet jeté en route, en général par un pare-feu, ou une machine éteinte. Sur le serveur, `ss -tlnp` dit ce qui écoute, et sur quelle adresse.',
+        '`nc -vz 10.0.20.20 443` tente une connexion TCP, rien de plus. Trois réponses possibles :',
+        '`succeeded` (ou `open`) : le port accepte, la panne est plus haut. **connection refused** (connexion refusée) : on t’a répondu par un RST. En général, la machine est là mais rien n’écoute sur ce port (service arrêté, ou limité à `127.0.0.1`) ; parfois, c’est un pare-feu réglé sur `reject`.',
+        'Un **timeout** (délai dépassé) : aucune réponse du tout. Un paquet jeté en route, en général par un pare-feu, ou une machine éteinte. Le journal du pare-feu montre la connexion jetée (si la règle journalise) ; sur le serveur, `ss -tlnp` dit ce qui écoute.',
       ],
       show: all,
       focus: ['gw', 'srv'],
@@ -135,7 +138,7 @@ export const troubleshooting: Lesson = {
         { path: ['pc', 'sw', 'gw'], kind: 'err', delay: 0, dur: 1.4, stopAt: 0.97 },
         { path: toSrv, kind: 'req', returnKind: 'err', delay: 1.6, dur: 3.2 },
       ],
-      labels: [{ id: 'l-l5', node: 'pc', text: 'nc: connect to 10.0.20.10 port 8096 (tcp) timed out', tone: 'danger', dx: 60, dy: -95 }],
+      labels: [{ id: 'l-l5', node: 'pc', text: 'nc: connect to 10.0.20.20 port 443 (tcp) timed out', tone: 'danger', dx: 60, dy: -95 }],
       states: { gw: { badge: 'jeté ?', status: 'warn' }, srv: { badge: 'RST si rien n’écoute', status: 'warn' } },
     },
     {
@@ -143,14 +146,14 @@ export const troubleshooting: Lesson = {
       title: 'Niveau 6 : l’application',
       badge: 'CONCEPT',
       body: [
-        '`curl -v http://jellyfin.home.arpa:8096` déroule tout : l’adresse résolue (`Trying 10.0.20.10:8096`), la connexion, le TLS si c’est du HTTPS, puis le code HTTP.',
+        '`curl -v https://jellyfin.home.arpa` déroule tout : l’adresse résolue (`Trying 10.0.20.20:443`), la connexion, le TLS, puis le code HTTP.',
         'Un `502 Bad Gateway` vient du reverse proxy : lui ne joint pas l’application derrière. Un `401` ou `403` : l’authentification. Un `404` : le bon serveur, le mauvais chemin.',
         'À ce niveau, le réseau est hors de cause : place aux journaux de l’application (`journalctl -u jellyfin`, `docker logs jellyfin`).',
       ],
       show: all,
-      focus: ['srv'],
-      labels: [{ id: 'l-l6', node: 'srv', text: '< HTTP/1.1 302 Found · Location: /web/', tone: 'code', dx: 60, dy: -95 }],
-      packets: [{ path: toSrv, kind: 'req', returnKind: 'res', delay: 0, dur: 3.2 }],
+      focus: ['srv', 'app'],
+      labels: [{ id: 'l-l6', node: 'srv', text: '< HTTP/2 302 · la page de Jellyfin', tone: 'code', dx: 60, dy: -95 }],
+      packets: [{ path: toApp, kind: 'req', returnKind: 'res', delay: 0, dur: 3.6 }],
       states: { srv: { badge: 'HTTP ✓', status: 'ok' } },
     },
     {
@@ -158,8 +161,8 @@ export const troubleshooting: Lesson = {
       title: 'Économiser les tests, et regarder le câble',
       badge: 'ASTUCE',
       body: [
-        'Un test qui réussit valide **toutes** les couches en dessous de lui. Un `dig` qui répond depuis un autre VLAN prouve le lien, l’adresse, la passerelle et le routage d’un coup. C’est le **divide and conquer** (diviser pour régner) : commence au milieu, et ne redescends que si ça échoue.',
-        'Pour trancher entre « jeté en route » et « machine éteinte », fais une **packet capture** (capture de paquets) sur le serveur : `sudo tcpdump -ni eth0 tcp port 8096`, pendant que tu relances le `nc`.',
+        'Un test qui réussit valide **toutes** les couches en dessous de lui. Un `dig` qui répond depuis un autre VLAN prouve tout, du lien au routage. C’est le **divide and conquer** (diviser pour régner) : commence au milieu, et ne redescends que si ça échoue.',
+        'Pour trancher entre « jeté en route » et « machine éteinte », lis le journal du pare-feu, ou fais une **packet capture** (capture de paquets) sur le serveur pendant que tu relances le `nc` : `sudo tcpdump -ni eth0 tcp port 443`.',
         'Rien n’arrive : c’est le chemin (pare-feu). Le SYN arrive et repart un RST : le service. Le SYN arrive sans réponse : le pare-feu du serveur lui-même.',
       ],
       show: all,
@@ -219,7 +222,7 @@ export const troubleshooting: Lesson = {
           { text: '2. L’adresse et la route par défaut (Linux, puis macOS) :', code: 'ip -br addr && ip route show default\nifconfig en0 | grep "inet " && route -n get default' },
           { text: '3. La passerelle (remplace par la tienne), puis Internet :', code: 'ping -c 3 192.168.1.1\nping -c 3 1.1.1.1' },
           { text: '4. Le DNS :', code: 'dig example.com' },
-          { text: '5. Un port TCP :', code: 'nc -vz -w 3 example.com 443' },
+          { text: '5. Un port TCP (Linux, puis macOS) :', code: 'nc -vz -w 3 example.com 443\nnc -vz -G 3 example.com 443' },
           { text: '6. L’application, sans afficher la page :', code: 'curl -sv -o /dev/null https://example.com' },
           { text: 'Enfin, regarde passer tes requêtes DNS pendant que tu relances `dig` dans un autre terminal (macOS : `-i en0`) :', code: 'sudo tcpdump -ni any -c 6 udp port 53' },
         ],
@@ -231,7 +234,7 @@ export const troubleshooting: Lesson = {
           '`tcpdump` affiche ta requête vers le port 53 et la réponse qui revient.',
         ],
         more: [
-          'Refais `nc -vz -w 3` vers un port fermé d’une machine de ton LAN (par exemple le 9999) : obtiens-tu « refused » ? Et vers une adresse qui n’existe pas ?',
+          'Refais ce test `nc` vers un port fermé d’une machine de ton LAN (par exemple le 9999) : obtiens-tu « refused » ? Et vers une adresse qui n’existe pas ?',
           'Écris cette échelle dans ta documentation de homelab, avec les adresses de tes VLAN.',
         ],
       },
@@ -251,14 +254,14 @@ export const troubleshooting: Lesson = {
               '2 IP : `ip a`, `ip route` (pas de `169.254.x.x`).',
               '3 passerelle et Internet : `ping` passerelle, `ping 1.1.1.1`, `traceroute`.',
               '4 DNS : `dig`, puis `dig @résolveur`.',
-              '5 port : `nc -vz` ; sur le serveur `ss -tlnp`.',
+              '5 port : `nc -vz`, le journal du pare-feu ; sur le serveur `ss -tlnp`.',
               '6 application : `curl -v`, puis les journaux.',
             ],
           },
           {
             heading: 'Lire les résultats',
             items: [
-              '« Connection refused » : le réseau va bien, rien n’écoute.',
+              '« Connection refused » : rien n’écoute, ou un pare-feu en `reject`.',
               'Délai dépassé : paquet jeté (pare-feu) ou machine éteinte.',
               '`502 Bad Gateway` : le proxy ne joint pas l’application.',
             ],
@@ -283,7 +286,7 @@ export const troubleshooting: Lesson = {
         questions: [
           {
             q: 'Quelle différence entre « connection refused » et un délai dépassé ?',
-            a: 'Refused : la machine a répondu par un RST, le réseau fonctionne mais aucun service n’écoute sur ce port. Délai dépassé : aucune réponse, le paquet a été jeté en route (souvent un pare-feu) ou la machine est éteinte.',
+            a: 'Refused : une réponse est revenue (RST). En général, la machine est là mais aucun service n’écoute sur ce port ; parfois, un pare-feu rejette. Délai dépassé : aucune réponse, le paquet a été jeté en route (souvent un pare-feu) ou la machine est éteinte.',
           },
           {
             q: 'Pourquoi commencer par `ping 1.1.1.1` plutôt que par `ip link` ?',

@@ -42,10 +42,10 @@ export const localDns: Lesson = {
   },
   objectives: [
     { text: 'Choisir entre redirecteur filtrant et résolveur récursif local', atStep: 1 },
-    { text: 'Distribuer son résolveur par DHCP sans secours qui le contourne', atStep: 2 },
-    { text: 'Nommer ses machines en `home.arpa` et savoir pourquoi pas `.local`', atStep: 4 },
-    { text: 'Servir un même nom dedans et dehors avec le split-horizon', atStep: 6 },
-    { text: 'Rattraper les appareils qui forcent leur DNS', atStep: 8 },
+    { text: 'Distribuer son résolveur par DHCP sans secours ni IPv6 qui le contourne', atStep: 3 },
+    { text: 'Nommer ses machines en `home.arpa` et savoir pourquoi pas `.local`', atStep: 5 },
+    { text: 'Servir un même nom dedans et dehors avec le split-horizon', atStep: 7 },
+    { text: 'Rattraper les appareils qui forcent leur DNS', atStep: 9 },
   ],
   steps: [
     {
@@ -67,7 +67,7 @@ export const localDns: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Pi-hole et AdGuard Home sont des **forwarders** (redirecteurs DNS) : ils répondent depuis leur cache ou leurs listes, et transmettent le reste à un **upstream** (serveur amont), par exemple `1.1.1.1` ou `9.9.9.9`.',
-        'Unbound, lui, est un vrai **résolveur récursif** : il part de la racine, comme dans la leçon précédente. Aucun résolveur public ne voit alors l’ensemble de tes requêtes. Un montage courant : Pi-hole devant, Unbound derrière comme upstream.',
+        'Unbound, lui, est un vrai **résolveur récursif** : il part de la racine, comme dans la leçon « DNS : la résolution complète ». Aucun résolveur public ne voit alors l’ensemble de tes requêtes. Un montage courant : Pi-hole devant, Unbound derrière comme upstream.',
         'Dans cet exemple, le résolveur local a l’adresse fixe `192.168.1.53`. Fixe, c’est indispensable : tout le réseau va dépendre de lui.',
       ],
       show: withDns,
@@ -85,8 +85,8 @@ export const localDns: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Pour que tous les appareils l’utilisent sans rien configurer, c’est le DHCP qui doit annoncer `192.168.1.53` comme serveur DNS (l’option 6 du DHCP). Si ta box ne permet pas de changer ce champ, coupe son DHCP et laisse Pi-hole ou AdGuard Home le faire.',
-        'Piège classique : mettre un DNS public **en secours**. Les clients ne l’utilisent pas « seulement en cas de panne » : ils alternent ou choisissent le plus rapide. Une partie des requêtes échappe alors au filtre et aux noms locaux.',
-        'Pour la redondance, mets **deux résolveurs locaux**, sur deux machines, avec les mêmes réglages. Et garde un moyen de dépanner si le tien tombe : c’est tout le réseau qui « n’a plus Internet ».',
+        'Piège classique : mettre un DNS public **en secours**. Rien ne garantit qu’il ne serve qu’en cas de panne : selon le système, un simple retard suffit à basculer dessus, et certains y restent. Ces requêtes échappent au filtre et aux noms locaux.',
+        'Pour la redondance, mets **deux résolveurs locaux**, sur deux machines, avec les mêmes réglages. S’il n’y en a qu’un et qu’il tombe, tout le réseau « n’a plus Internet ».',
       ],
       show: withDns,
       focus: ['box', 'dns'],
@@ -96,6 +96,24 @@ export const localDns: Lesson = {
         { path: ['box', 'tv'], kind: 'hs', delay: 0, dur: 0.8 },
         { path: ['pc', 'box', 'dns', 'box', 'pc'], kind: 'req', returnKind: 'res', delay: 1.2, dur: 1.6 },
       ],
+    },
+    {
+      short: 'IPv6',
+      title: 'La fuite par l’IPv6',
+      badge: 'PROBLÈME',
+      body: [
+        'Ton DHCP est bien réglé, et des pubs passent quand même ? Regarde l’IPv6. La box peut y annoncer **son propre** DNS, par l’option **RDNSS** (Recursive DNS Server, DNS donné dans l’annonce du routeur) ou par DHCPv6. Les appareils l’interrogent alors sans passer par ton résolveur.',
+        'Deux parades : annoncer à la place l’adresse IPv6 stable de ton résolveur, ou ne plus annoncer de DNS en IPv6. Toutes les box ne le permettent pas : vérifie sur la tienne.',
+        'Pour contrôler, `scutil --dns` (macOS) ou `resolvectl status` (Linux) ne doivent montrer que ton résolveur.',
+      ],
+      show: withDns,
+      focus: ['box'],
+      labels: [{ id: 's-ra', node: 'box', text: 'annonce IPv6 · DNS = la box', tone: 'danger', dy: -80 }],
+      packets: [
+        { path: ['box', 'pc'], kind: 'hs', delay: 0, dur: 0.8 },
+        { path: ['pc', 'box', 'inet', 'pub', 'inet', 'box', 'pc'], kind: 'err', delay: 1.1, dur: 2.4 },
+      ],
+      states: { dns: { badge: 'contourné', status: 'warn' } },
     },
     {
       short: 'Blocage',
@@ -122,7 +140,7 @@ export const localDns: Lesson = {
       body: [
         'Dans le résolveur, ajoute des **local DNS records** (enregistrements DNS locaux) : `nas.home.arpa → 192.168.1.20`. Plus besoin de retenir les adresses.',
         'Évite `.local` : il est réservé au **mDNS** (RFC 6762). Un Mac ou un iPhone envoie les noms en `.local` en multicast sur le LAN, pas à ton résolveur : `nas.local` déclaré dans Pi-hole ne marchera pas partout.',
-        'Le nom prévu pour les réseaux domestiques est `home.arpa` (RFC 8375). `.internal` est aussi réservé à l’usage privé depuis 2024. Évite d’inventer `.lan` ou `.box` : rien ne garantit qu’ils ne deviendront pas un jour de vrais domaines.',
+        'Le nom prévu pour les réseaux domestiques est `home.arpa` (RFC 8375). `.internal` est aussi réservé à l’usage privé depuis 2024. Évite d’inventer un nom : `.box` est déjà un vrai domaine de premier niveau, et rien ne garantit que `.lan` n’en deviendra pas un.',
         'Si tu as ton propre domaine, un sous-domaine comme `nas.lan.mondomaine.fr` a un avantage : tu pourras obtenir un vrai certificat TLS pour ce nom.',
       ],
       show: all,
@@ -178,7 +196,7 @@ export const localDns: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Certains appareils ignorent le DNS donné par le DHCP : des TV, des box TV, des objets connectés envoient leurs requêtes **directement** à `8.8.8.8`. Ton filtre ne les voit jamais.',
-        'Plus discret : le **DoH** (DNS over HTTPS, DNS dans HTTPS) chiffre les requêtes dans du HTTPS ordinaire, sur le port 443. Impossible de le distinguer d’une page web. Il existe aussi le **DoT** (DNS over TLS, DNS dans TLS), sur le port 853.',
+        'Plus discret : le **DoH** (DNS over HTTPS, DNS dans HTTPS) chiffre les requêtes dans du HTTPS ordinaire, sur le port 443. Difficile de le distinguer d’une page web. Il existe aussi le **DoT** (DNS over TLS, DNS dans TLS), sur le port 853.',
       ],
       show: all,
       labels: [{ id: 's-tv', node: 'tv', text: 'dst 8.8.8.8:53', tone: 'code', dy: -70 }],
@@ -190,17 +208,34 @@ export const localDns: Lesson = {
     },
     {
       short: 'Port 53',
-      title: 'Rediriger le port 53, et le cas du DoH',
+      title: 'Rediriger le port 53',
       badge: 'ASTUCE',
       body: [
         'Sur le routeur, une règle de **DNAT** (Destination NAT, traduction de l’adresse de destination) rattrape tout paquet vers le port 53 (UDP et TCP) qui ne vient pas du résolveur local, et le renvoie vers `192.168.1.53`. La TV croit parler à `8.8.8.8` et reçoit une réponse filtrée.',
-        'Exclus le résolveur lui-même de la règle, sinon ses propres requêtes vers l’amont tournent en rond. Et si le résolveur est dans le même sous-réseau que les clients, ajoute une traduction de source : sinon la réponse revient directement de `192.168.1.53`, et le client, qui attendait `8.8.8.8`, la jette.',
-        'Bloquer simplement le port 53 sortant est plus brutal : la TV ne résout plus rien du tout. Contre le DoT, bloque le port 853 ; l’appareil retombe en général sur le DNS classique. Contre le DoH, on ne peut que bloquer les adresses connues de serveurs DoH. Firefox, lui, renonce à son DoH automatique si le domaine `use-application-dns.net` ne résout pas, ce que Pi-hole fait par défaut.',
+        'Exclus le résolveur de la règle, sinon ses propres requêtes tournent en rond. S’il est dans le même sous-réseau que les clients, ajoute une traduction de source : sinon la réponse vient de `192.168.1.53`, et le client, qui attendait `8.8.8.8`, la jette.',
+        'Une box d’opérateur ne propose pas toujours ce genre de règle : vérifie sur la tienne, ou installe ton propre routeur. Bloquer le port 53 est plus brutal : la TV ne résout plus rien.',
       ],
       show: all,
       labels: [{ id: 's-nat', node: 'box', text: 'udp/tcp 53 → 192.168.1.53', tone: 'code', dy: -80 }],
       packets: [{ path: ['tv', 'box', 'dns', 'box', 'tv'], kind: 'req', returnKind: 'hit', delay: 0, dur: 1.8 }],
       states: { box: { badge: 'redirige le port 53', status: 'ok' }, tv: { badge: 'filtrée malgré elle', status: 'ok' } },
+    },
+    {
+      short: 'DNS chiffré',
+      title: 'DoT, DoH et relais privé',
+      badge: 'ASTUCE',
+      body: [
+        'La redirection ne voit pas le DNS chiffré. Contre le DoT, bloque le port 853 : l’appareil retombe en général sur le DNS classique. Contre le DoH, il reste à bloquer les adresses connues des serveurs DoH.',
+        'Deux cas se règlent en répondant que le nom n’existe pas, ce que Pi-hole fait par défaut : `use-application-dns.net` pour que Firefox renonce à son DoH automatique, et `mask.icloud.com` pour couper le relais privé iCloud, qui fait contourner ton résolveur aux appareils Apple.',
+      ],
+      show: all,
+      focus: ['dns'],
+      labels: [{ id: 's-canary', node: 'dns', text: '? mask.icloud.com → NXDOMAIN', tone: 'code', dy: -80 }],
+      packets: [
+        { path: ['pc', 'box', 'dns', 'box', 'pc'], kind: 'req', returnKind: 'hit', delay: 0, dur: 1.6 },
+        { path: ['tv', 'box', 'inet'], kind: 'err', delay: 0.6, dur: 1.2, stopAt: 0.5 },
+      ],
+      states: { box: { badge: 'port 853 bloqué' } },
     },
     {
       short: 'Quiz',
@@ -210,16 +245,16 @@ export const localDns: Lesson = {
       show: all,
       quiz: {
         question:
-          'Ton DHCP annonce `192.168.1.53` (ton Pi-hole) puis `1.1.1.1` « en secours ». Le Pi-hole fonctionne. Que se passe-t-il ?',
+          'Ton DHCP annonce `192.168.1.53` (ton Pi-hole) puis `1.1.1.1` « en secours ». Le Pi-hole fonctionne. À quoi t’attendre ?',
         choices: [
-          'Rien de spécial : `1.1.1.1` ne sert que si le Pi-hole tombe',
-          'Les clients interrogent l’un ou l’autre : une partie des pubs passe, et les noms locaux échouent par moments',
+          'Aucun risque : tous les appareils réservent `1.1.1.1` aux pannes du Pi-hole',
+          'Des requêtes partent vers `1.1.1.1` : des pubs passent par moments',
           'Le Pi-hole transmet tout à `1.1.1.1`, donc plus rien n’est bloqué',
           'Les clients interrogent les deux et gardent la réponse filtrée',
         ],
         answer: 1,
         explanation:
-          'Un client n’a pas d’ordre strict entre ses serveurs DNS : il peut alterner, ou préférer celui qui répond le plus vite. Les requêtes envoyées à `1.1.1.1` échappent au blocage et ne connaissent pas `nas.home.arpa`. Pour la redondance, il faut un **second résolveur local**.',
+          'Chaque système a sa façon de choisir. Windows essaie le second serveur si le premier tarde plus d’une seconde ; systemd-resolved peut rester sur le second après un raté. Les requêtes envoyées à `1.1.1.1` échappent au blocage et ne connaissent pas `nas.home.arpa`. Pour la redondance, il faut un **second résolveur local**.',
       },
     },
     {
@@ -255,7 +290,7 @@ export const localDns: Lesson = {
           },
         ],
         check: [
-          'Étape 1 : l’adresse de ta box (souvent `192.168.1.1` ou similaire) tant que tu n’as pas de résolveur local.',
+          'Étape 1 : l’adresse de ta box (souvent `192.168.1.1` ou similaire) tant que tu n’as pas de résolveur local. Une adresse IPv6 en plus ? Ce DNS-là contournerait ton futur résolveur.',
           'Étape 2 : une vraie adresse IP avec `1.1.1.1`, et `0.0.0.0` (ou aucune adresse) avec AdGuard DNS : c’est un blocage par DNS.',
           'Étape 3 : une adresse appartenant à Google (parfois suivie d’une ligne `edns0-client-subnet`), si la requête est bien partie vers `8.8.8.8`. Si tu vois l’IP publique de ta box ou celle d’un autre fournisseur, ton réseau intercepte le port 53.',
           'Étape 4 : `status: NXDOMAIN` pour `nas.home.arpa`, et une adresse pour `use-application-dns.net` sur un réseau sans Pi-hole (rien du tout derrière un Pi-hole).',
@@ -281,6 +316,7 @@ export const localDns: Lesson = {
               'Pi-hole, AdGuard Home : **redirecteurs** filtrants ; Unbound : **récursif**, sans tiers.',
               'Adresse fixe ; annoncé par le DHCP (option 6) ; jamais de DNS public « en secours ».',
               'Redondance : deux résolveurs locaux.',
+              'IPv6 : la box ne doit pas annoncer son propre DNS (RDNSS, DHCPv6).',
             ],
           },
           {
@@ -304,7 +340,7 @@ export const localDns: Lesson = {
             items: [
               'DNAT du port 53 (UDP et TCP) vers le résolveur, en excluant le résolveur lui-même.',
               'Même sous-réseau : ajouter une traduction de source.',
-              'DoT : bloquer 853. DoH : listes d’adresses ; Firefox : `use-application-dns.net`.',
+              'DoT : bloquer 853. DoH : listes d’adresses ; Firefox : `use-application-dns.net` ; iCloud : `mask.icloud.com`.',
             ],
           },
         ],

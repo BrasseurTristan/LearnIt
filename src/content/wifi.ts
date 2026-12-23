@@ -39,6 +39,7 @@ export const wifi: Lesson = {
     { text: 'Pourquoi 1, 6 et 11 en 2,4 GHz', atStep: 2 },
     { text: 'Le compromis de la largeur de canal, et les canaux DFS', atStep: 5 },
     { text: 'Estimer le débit réel à partir du débit affiché', atStep: 7 },
+    { text: 'Choisir entre WPA2 et WPA3, et isoler les invités', atStep: 8 },
   ],
   steps: [
     {
@@ -178,7 +179,7 @@ export const wifi: Lesson = {
       body: [
         'Sur la boîte, « AX3000 » additionne les deux bandes : 2 402 Mbit/s en 5 GHz (160 MHz) + 574 Mbit/s en 2,4 GHz. Un client n’utilise qu’une bande à la fois.',
         'Ce chiffre est un **PHY rate** (débit physique), le débit brut de la radio. Ton téléphone 2×2 en 80 MHz annonce 1 201 Mbit/s ; une fois retirés le half duplex, les attentes, les accusés de réception et les en-têtes, il reste **à peu près la moitié** en TCP, collé à l’AP.',
-        'Puis ce débit se partage entre les clients du canal, et il baisse à chaque mur. Mesure-le toujours (leçon suivante) au lieu de te fier à l’étiquette.',
+        'Puis ce débit se partage entre les clients du canal, et il baisse à chaque mur. Mesure-le toujours (leçon « Débit, latence, gigue : mesurer ») au lieu de te fier à l’étiquette.',
       ],
       show: home,
       focus: ['phone', 'e-phone-ap'],
@@ -192,6 +193,30 @@ export const wifi: Lesson = {
         { label: 'Réel près de l’AP', value: 600, unit: 'Mbit/s', highlight: true },
         { label: 'Réel à travers deux murs', value: 300, unit: 'Mbit/s', tone: 'warn' },
       ],
+    },
+    {
+      short: 'Sécurité',
+      title: 'WPA2, WPA3 et les invités',
+      badge: 'CONCEPT',
+      body: [
+        'Les ondes traversent tes murs : le chiffrement protège ton réseau. Avec le **WPA2** (Wi-Fi Protected Access 2), un voisin peut enregistrer une connexion, puis tester des mots de passe chez lui. Le **WPA3** (Wi-Fi Protected Access 3) l’oblige à les essayer un par un, face à ton AP.',
+        'Active le WPA3, ou le mode mixte WPA2/WPA3 pour les vieux appareils. Le 6 GHz exige le WPA3. Choisis un mot de passe long, et désactive le **WPS** (Wi-Fi Protected Setup) : son code PIN se devine en 11 000 essais au plus.',
+        'Aux visiteurs, donne un **guest SSID** (réseau invité), isolé de ton LAN : ici, le VLAN 50.',
+      ],
+      show: home,
+      focus: ['ap', 'phone'],
+      states: {
+        ap: { badge: 'WPA3 · WPS coupé', status: 'ok' },
+        lap: { badge: 'WPA3' },
+        tv: { badge: 'WPA2 (mode mixte)', status: 'warn' },
+        phone: { badge: 'invité · VLAN 50' },
+      },
+      packets: [
+        { path: ['lap', 'ap'], kind: 'hs', delay: 0, dur: 0.8 },
+        { path: ['ap', 'lap'], kind: 'hs', delay: 0.9, dur: 0.8 },
+        { path: ['phone', 'ap', 'box'], kind: 'req', delay: 1.8, dur: 1.4 },
+      ],
+      metrics: [{ label: 'Codes PIN WPS à essayer, au plus', value: 11000, unit: '', tone: 'danger', highlight: true }],
     },
     {
       short: 'Plan',
@@ -218,7 +243,7 @@ export const wifi: Lesson = {
       quiz: {
         question:
           'Ton scan montre, en 2,4 GHz, un voisin fort sur le canal 1, deux voisins faibles sur le 6 et un voisin moyen sur le 11. Quel canal choisis-tu ?',
-        choices: ['Le 3 : il est vide', 'Le 6 : partagé avec deux signaux faibles', 'Le 13 : le plus loin de tout', 'Le 1 : c’est le canal par défaut'],
+        choices: ['Le 3 : il est vide, tu n’y partages rien avec personne', 'Le 6 : partagé avec deux signaux faibles', 'Le 13 : le plus loin de tout', 'Le 1 : c’est le canal par défaut'],
         answer: 1,
         explanation:
           'Le 3 chevaucherait le 1 et le 6 : interférences de canal adjacent, le pire cas. Le 13 chevaucherait le 11. Sur le **6**, tu partages le temps d’antenne avec deux réseaux faibles, mais tout le monde se comprend et se laisse la parole.',
@@ -245,7 +270,7 @@ export const wifi: Lesson = {
           { text: 'Trouve le nom de ton interface Wi-Fi (souvent `wlan0` ou `wlp2s0`) :', code: 'iw dev' },
           { text: 'Lis ta connexion : fréquence, signal en dBm et débit PHY actuel :', code: 'iw dev wlan0 link' },
           {
-            text: 'Sur macOS, le rapport système donne ton canal, ta largeur, ton débit PHY et les réseaux voisins (section « Other Local Wi-Fi Networks ») :',
+            text: 'Sur macOS, le rapport système donne ton canal, ta largeur, ton débit PHY et les réseaux voisins (section « Other Local Wi-Fi Networks » ; leurs noms peuvent s’afficher `<redacted>`, les canaux suffisent) :',
             code: 'system_profiler SPAirPortDataType',
           },
           { text: 'Sur macOS, tu peux aussi cliquer sur l’icône Wi-Fi en maintenant la touche Option : canal, RSSI et débit de transmission s’affichent.' },
@@ -292,6 +317,14 @@ export const wifi: Lesson = {
               'Half duplex et **airtime** partagé entre tous les clients du canal.',
               'Débit TCP réel ≈ la moitié du débit PHY affiché, près de l’AP.',
               '« AX3000 » additionne les bandes ; un client n’en utilise qu’une.',
+            ],
+          },
+          {
+            heading: 'Sécurité',
+            items: [
+              '**WPA3**, ou mode mixte WPA2/WPA3 ; obligatoire en 6 GHz.',
+              'Mot de passe long, **WPS** désactivé.',
+              'Un SSID invité, isolé du LAN (VLAN 50).',
             ],
           },
           {

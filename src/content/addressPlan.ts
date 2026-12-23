@@ -70,7 +70,7 @@ export const addressPlan: Lesson = {
       body: [
         'La RFC 1918 réserve trois blocs de **private addresses** (adresses privées), jamais routées sur Internet : tu peux les utiliser librement chez toi.',
         '`10.0.0.0/8` : 16 777 216 adresses. `172.16.0.0/12` (de 172.16 à 172.31) : 1 048 576 adresses. `192.168.0.0/16` : 65 536 adresses.',
-        'Pour un homelab, `10.0.0.0/8` est le plus confortable : il est immense, et rares sont les box ou les Wi-Fi publics qui l’utilisent pour leur propre réseau.',
+        'Pour un homelab, `10.0.0.0/8` est le plus confortable : il est immense, donc facile d’y trouver un coin peu courant. Il n’est pas à l’abri pour autant : certains Wi-Fi publics l’utilisent aussi.',
       ],
       show: lab,
       labels: [
@@ -126,7 +126,7 @@ export const addressPlan: Lesson = {
       title: 'Ranger chaque /24 de la même façon',
       badge: 'CONCEPT',
       body: [
-        'Même découpage dans chaque VLAN, pour ne jamais réfléchir : `.1` la passerelle (le routeur), `.2` à `.49` les **static IP** (adresses fixes) : switch, hyperviseur, NAS, DNS.',
+        'Même découpage dans chaque VLAN, pour ne jamais réfléchir : `.1` la passerelle (le routeur), `.2` à `.49` les **static IP** (adresses fixes) : switch, hyperviseur, NAS. Seule exception : le DNS en `.53`, comme son port.',
         '`.50` à `.99` pour les **DHCP reservation** (réservation DHCP) : l’appareil demande une adresse, mais le routeur lui rend toujours la même grâce à son adresse MAC. Pratique pour une imprimante ou une caméra.',
         'Enfin `.100` à `.254`, le **DHCP pool** (plage DHCP) : 155 adresses prêtées aux téléphones, PC et invités. Une plage qui déborde sur les fixes finit par prêter l’adresse d’un serveur éteint : conflit garanti à son redémarrage.',
       ],
@@ -148,8 +148,8 @@ export const addressPlan: Lesson = {
       title: 'Laisser de la place, et éviter Docker',
       badge: 'ASTUCE',
       body: [
-        'Tous tes VLAN tiennent dans `10.0.0.0/16` : une seule ligne suffit pour dire « mon homelab » dans une règle de pare-feu ou dans le VPN. C’est la **route summarization** (agrégation de routes).',
-        'Réserve aussi un /24 pour ce qui n’est pas un VLAN, comme le tunnel VPN : `10.0.90.0/24` dans cet exemple. Et garde des numéros libres pour l’avenir (VLAN 50 invités, 60 DMZ…).',
+        'Tous tes VLAN tiennent dans `10.0.0.0/16` : une seule ligne suffit pour dire « mon homelab » dans une règle de pare-feu ou dans le VPN. C’est la **route summarization** (agrégation de routes). Chez toi, préfère un 2e octet au hasard (`10.37.0.0/16`) ; le cours garde `10.0`, plus lisible.',
+        'Réserve un /24 au tunnel VPN : ici `10.0.90.0/24`. Garde aussi des numéros libres (50 pour les invités, 60 pour une DMZ…).',
         'Évite `172.16.0.0/12` : Docker y pioche par défaut ses réseaux (`172.17.0.0/16` pour son bridge, puis 172.18, 172.19…). Un VLAN dans ces plages et un serveur Docker envoie ses réponses dans le mauvais réseau.',
       ],
       show: all,
@@ -172,7 +172,7 @@ export const addressPlan: Lesson = {
       show: lab,
       labels: [
         { id: 'l-row1', node: 'v10', text: '10 · Admin · 10.0.10.0/24 · gw .1 · DHCP .100–.254', tone: 'code', dx: 40, dy: -100 },
-        { id: 'l-row2', node: 'v20', text: '20 · Serveurs · 10.0.20.0/24 · NAS .10 · DNS .53', tone: 'code', dx: 40, dy: -100 },
+        { id: 'l-row2', node: 'v20', text: '20 · Serveurs · 10.0.20.0/24 · NAS .10 · proxy .20 · Jellyfin .30 · DNS .53', tone: 'code', dx: 40, dy: -100 },
       ],
     },
     {
@@ -185,14 +185,14 @@ export const addressPlan: Lesson = {
         question:
           'Ton lab est en `192.168.1.0/24`. À l’hôtel, dont le Wi-Fi est aussi en `192.168.1.0/24`, le VPN se connecte mais `ssh 192.168.1.20` échoue. Pourquoi ?',
         choices: [
-          'Le Wi-Fi de l’hôtel bloque le port 22',
-          'Le même réseau existe des deux côtés : le portable envoie le paquet sur le Wi-Fi local au lieu du tunnel',
+          'Le Wi-Fi de l’hôtel bloque le port 22, comme beaucoup de réseaux publics',
+          'Le portable cherche cette adresse sur le Wi-Fi de l’hôtel',
           'Le VPN chiffre trop lentement pour SSH',
           'Une adresse en .20 ne peut pas être joignable à distance',
         ],
         answer: 1,
         explanation:
-          'Le système voit `192.168.1.0/24` directement sur le Wi-Fi **et** derrière le tunnel. La route locale l’emporte souvent, et le paquet cherche `192.168.1.20` dans l’hôtel. Un lab en `10.0.x.0/24` évite le problème.',
+          'Le système voit `192.168.1.0/24` directement sur le Wi-Fi **et** derrière le tunnel. La route locale l’emporte souvent, et le paquet cherche `192.168.1.20` dans l’hôtel. Un lab dans un bloc moins courant, en `10.x.y.0/24`, réduit beaucoup le risque.',
       },
     },
     {
@@ -245,7 +245,7 @@ export const addressPlan: Lesson = {
             heading: 'Le bloc',
             items: [
               'RFC 1918 : `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`.',
-              'Choisis `10.0.0.0/16` pour tout le lab : une seule ligne dans le VPN et le pare-feu.',
+              'Un seul /16 pour tout le lab (ici `10.0.0.0/16`, mieux : un 2e octet peu courant) : une seule ligne dans le VPN et le pare-feu.',
               'Évite `192.168.0.0/24` et `192.168.1.0/24` (box, hôtels) et `172.16.0.0/12` (Docker).',
             ],
           },
@@ -260,7 +260,7 @@ export const addressPlan: Lesson = {
           {
             heading: 'Dans chaque /24',
             items: [
-              '`.1` passerelle, `.2–.49` fixes, `.50–.99` réservations DHCP.',
+              '`.1` passerelle, `.2–.49` fixes (plus le DNS en `.53`), `.50–.99` réservations DHCP.',
               '`.100–.254` plage DHCP : 155 adresses.',
               'Jamais de plage DHCP qui recouvre les adresses fixes.',
             ],

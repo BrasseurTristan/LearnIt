@@ -29,7 +29,7 @@ export function Home() {
             <span className="text-muted"> puis bâtir un réseau qui tient chez soi.</span>
           </h1>
           <p className="mt-5 max-w-md text-muted">
-            Des schémas animés pas à pas, des quiz, et des défis où vous câblez, découpez et protégez votre propre réseau.
+            Des schémas animés pas à pas, des quiz, et des défis où tu câbles, découpes et protèges ton propre réseau.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-4">
             <Link

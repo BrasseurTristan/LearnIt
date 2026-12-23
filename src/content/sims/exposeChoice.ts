@@ -113,9 +113,9 @@ function insight(o: { jelly: Method; prox: Method; wiki: Method; pass: boolean }
   if (o.prox !== 'vpn')
     return `L’interface d’admin publiée par ${LABEL[o.prox]} est exposée aux scanners qui balaient Internet en permanence. Une faille ou un mot de passe deviné, et c’est tout le lab qui tombe. L’administration passe par le VPN, toujours.`
   if (o.wiki !== 'tunnel')
-    return 'Derrière un CGNAT, la box de ton frère n’a pas d’adresse IPv4 publique : aucune connexion entrante ne peut l’atteindre, ni redirection ni VPN classique. Seul un tunnel ouvert de l’intérieur vers un relais extérieur fonctionne.'
+    return 'Derrière un CGNAT, la box de ton frère n’a pas d’adresse IPv4 publique : aucune connexion entrante ne peut l’atteindre, ni redirection ni VPN classique. Pour des visiteurs qui n’installent rien, il faut un tunnel ouvert de l’intérieur vers un relais extérieur.'
   if (o.jelly === 'vpn')
-    return 'Le VPN, c’est parfait pour toi, mais la famille regarde sur une TV qui n’a pas de client VPN. Un service partagé avec des proches passe par le reverse proxy, avec authentification.'
+    return 'Le VPN, c’est parfait pour toi, mais la famille regarde sur une TV qui n’a pas de client VPN. Un service partagé avec des proches passe par le reverse proxy, avec un compte et un mot de passe solide pour chacun.'
   if (o.jelly === 'tunnel')
     return 'Le tunnel marche, mais tes films font le détour par l’infrastructure d’un tiers qui déchiffre tout, et les offres gratuites ne sont pas faites pour diffuser de la vidéo. Ta maison a une IPv4 publique : redirige 443 vers ton reverse proxy.'
   return 'Presque ! Regarde la vérification qui échoue.'

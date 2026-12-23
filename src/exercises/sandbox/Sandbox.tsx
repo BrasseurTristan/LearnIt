@@ -26,6 +26,9 @@ function initialConfig(sc: SandboxScenario): SimConfig {
   return { placed, settings }
 }
 
+/** Place prise par les métriques (haut) et les boutons de zoom (droite). */
+const BOARD_ZONES = [{ top: 72, right: 44, bottom: 8 }]
+
 export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
   const [phase, setPhase] = useState<Phase>('brief')
   const [config, setConfig] = useState<SimConfig>(() => initialConfig(scenario))
@@ -219,7 +222,7 @@ export function Sandbox({ scenario }: { scenario: SandboxScenario }) {
     <div className="flex h-full flex-col gap-3 lg:flex-row">
       {/* Plateau */}
       <div className="relative min-h-[420px] flex-1 overflow-hidden rounded-xl border border-line">
-        <SceneView scene={scene} show={show} states={states} packets={phase === 'running' ? packets : []} t={t} overlay={overlay} padding={70} />
+        <SceneView scene={scene} show={show} states={states} packets={phase === 'running' ? packets : []} t={t} overlay={overlay} padding={16} zones={BOARD_ZONES} steady />
         {/* métriques en direct */}
         <div className="pointer-events-none absolute left-3 right-16 top-3 flex flex-wrap gap-2">
           {metrics.map((m) => {

@@ -85,7 +85,7 @@ export const ipv4: Lesson = {
       body: [
         'Une adresse se lit en deux morceaux, comme une adresse postale : la rue puis le numéro. La **network portion** (partie réseau) dit sur quel réseau se trouve l’appareil ; la **host portion** (partie hôte) dit lequel c’est dans ce réseau.',
         'Chez toi, la coupure tombe en général après 24 bits, ce qu’on note `192.168.1.20/24` : `192.168.1` est la rue, commune à tous les appareils de la maison, et `20` le numéro du PC.',
-        'Même partie réseau = même réseau local : les appareils se parlent directement, à travers le switch. On verra dans la leçon suivante comment placer la coupure ailleurs qu’après 24 bits.',
+        'Même partie réseau = même réseau local : les appareils se parlent directement, à travers le switch. La leçon sur les masques montre comment placer la coupure ailleurs qu’après 24 bits.',
       ],
       show: lan,
       focus: ['pc', 'nas', 'phone'],
@@ -190,10 +190,10 @@ export const ipv4: Lesson = {
       quiz: {
         question: 'Ton nouveau mini-PC de homelab affiche l’adresse `169.254.37.112` et n’accède à rien. Quelle est la piste la plus probable ?',
         choices: [
-          'Le site visité est en panne',
-          'Le serveur DNS de la box est mal configuré',
-          'Il n’a reçu aucune réponse du DHCP : câble, port ou serveur DHCP à vérifier',
-          'C’est une adresse publique, la box la bloque',
+          'Le site visité est en panne : les autres sites devraient fonctionner',
+          'Le serveur DNS de la box est mal configuré et ne traduit plus les noms',
+          'Aucun serveur DHCP ne lui a répondu : câble ou serveur à vérifier',
+          'C’est une adresse publique, que la box bloque par sécurité',
         ],
         answer: 2,
         explanation:
@@ -221,7 +221,7 @@ export const ipv4: Lesson = {
       body: [],
       practice: {
         goal: 'Trouver l’adresse IPv4 de ta machine, la lire en binaire, et vérifier que le loopback ne sort jamais de l’ordinateur.',
-        needs: ['terminal', 'ping', 'bc (déjà installé sur macOS et la plupart des Linux)'],
+        needs: ['terminal', 'ping', 'bc (déjà là sur macOS ; `sudo apt install bc` sur Debian ou Ubuntu s’il manque)'],
         minutes: 10,
         steps: [
           { text: 'Sur macOS, l’adresse de l’interface Wi-Fi ou Ethernet principale (souvent `en0`) :', code: 'ifconfig en0 | grep "inet "' },
@@ -232,7 +232,7 @@ export const ipv4: Lesson = {
         check: [
           'Ton adresse commence par `192.168.`, `10.` ou `172.16.` à `172.31.` : une adresse privée. Sous Linux, elle est suivie de `/24` (ou d’un autre préfixe) ; sous macOS, d’un masque `netmask 0xffffff00`, qui veut dire la même chose.',
           '`echo "obase=2; 168" | bc` affiche `10101000` ; un octet plus petit que 128 s’affiche avec moins de 8 chiffres (complète par des 0 à gauche).',
-          'Le ping vers `127.0.0.1` répond en **moins de 0,1 ms** : le paquet ne quitte pas la machine.',
+          'Le ping vers `127.0.0.1` répond en **environ 0,1 ms** : le paquet ne quitte pas la machine.',
           'Tu ne vois pas d’adresse en `169.254.` sur ton interface principale ; sinon, ton DHCP ne répond pas.',
         ],
         more: [

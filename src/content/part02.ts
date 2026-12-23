@@ -5,7 +5,7 @@ import { ipv6 } from './ipv6'
 import { nat } from './nat'
 import { subnets } from './subnets'
 
-/** Partie 2 : Adressage IP. Les leçons de cette partie, dans l’ordre voulu (le tri par niveau est fait par index.ts). */
+/** Partie 2 : Adressage IP. L’ordre des leçons est l’ordre affiché. */
 export const part02 = {
   title: 'Adressage IP',
   tagline: 'Donner une adresse à chaque appareil, découper en sous-réseaux, partager une IP publique.',

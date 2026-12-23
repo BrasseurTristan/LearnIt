@@ -91,7 +91,7 @@ export const measure: Lesson = {
       badge: 'CONCEPT',
       body: [
         '`-R` (reverse) : le serveur envoie et le client reçoit. Teste toujours les deux sens : en Wi-Fi, ils diffèrent souvent. `--bidir` fait les deux en même temps.',
-        '`-P 4` : quatre flux TCP en parallèle. Si quatre flux vont nettement plus vite qu’un seul, le goulot n’est pas le lien, mais un flux unique (fenêtre TCP, un cœur de CPU saturé).',
+        '`-P 4` : quatre flux TCP en parallèle. Si quatre flux vont nettement plus vite qu’un seul, le goulot n’est pas le lien, mais un flux unique (fenêtre TCP, ou un cœur de CPU saturé, qu’iperf3 ne contourne que depuis la version 3.16).',
         '`-u -b 100M` : de l’UDP à 100 Mbit/s fixe. Sans contrôle de congestion, UDP ne ralentit pas : iperf3 affiche alors la **gigue** et le pourcentage de paquets **perdus**, comme le vivrait un flux voix ou vidéo.',
       ],
       show: lan,
@@ -129,7 +129,7 @@ export const measure: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Ta sauvegarde part vers le cloud et envoie tout ce qu’elle peut. Le lien montant (40 Mbit/s dans cet exemple) est saturé ; les paquets en trop s’empilent dans la **file d’attente** de la box, qui peut contenir des centaines de millisecondes de données.',
-        'Chaque paquet de ta visio attend derrière toute la sauvegarde. Le RTT passe de 20 ms à **400 ms**, et varie sans cesse : image figée, voix hachée. C’est le **bufferbloat** (gonflement des tampons) : un tampon trop gros, rempli par TCP, qui ne cherche qu’à occuper tout le lien.',
+        'Chaque paquet de ta visio attend derrière toute la sauvegarde. Avec 400 ms de file, le RTT passe de 20 à **420 ms**, et varie sans cesse : image figée, voix hachée. C’est le **bufferbloat** (gonflement des tampons) : un tampon trop gros, rempli par TCP, qui ne cherche qu’à occuper tout le lien.',
         'Le débit est là, la latence a explosé. Un test de vitesse classique ne le voit pas.',
       ],
       show: all,
@@ -175,7 +175,7 @@ export const measure: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Une file d’attente se forme toujours au point le plus lent. Le **SQM** (Smart Queue Management, gestion intelligente des files) commence par du **traffic shaping** (mise en forme du trafic) : ton routeur s’impose un débit un peu **inférieur** au débit réel, 85 à 95 %. Le goulot passe alors chez toi, et la file de la box reste vide.',
-        'Ensuite, une **AQM** (Active Queue Management, gestion active de file) garde cette file courte. **fq_codel** donne une petite file à chaque flux et vise 5 ms d’attente ; les flux légers, comme la visio ou un ping, passent devant les gros. **cake** fait tout cela avec le limiteur intégré et partage aussi le débit équitablement entre les machines.',
+        'Ensuite, une **AQM** (Active Queue Management, gestion active de file) garde cette file courte. **fq_codel** donne une petite file à chaque flux et vise 5 ms d’attente ; les flux légers, comme la visio ou un ping, passent devant les gros. **cake** fait tout cela avec le limiteur intégré et partage aussi le débit équitablement entre les machines (derrière un NAT, ajoute son option `nat`).',
         'Résultat : la latence sous charge reste à quelques millisecondes de la latence à vide, en échange de 5 à 10 % de débit.',
       ],
       show: all,
@@ -214,8 +214,8 @@ export const measure: Lesson = {
         question:
           'Ton lien montant réel est de 38 Mbit/s. Tu actives cake sur ton routeur, limité à **50 Mbit/s**. Pendant une sauvegarde, la visio saccade toujours. Pourquoi ?',
         choices: [
-          'cake ne gère pas la visio',
-          'La limite est au-dessus du débit réel : la file se forme encore dans la box, en FIFO',
+          'cake ne reconnaît pas la visio : il faut lui déclarer ses ports en priorité',
+          'La limite dépasse le débit réel : la file reste dans la box',
           'Il faut fq_codel, pas cake',
           'La latence n’a rien à voir avec la file d’attente',
         ],
@@ -256,7 +256,7 @@ export const measure: Lesson = {
           '`networkQuality` affiche `Idle Latency` et `Responsiveness` : une réactivité faible (catégorie « Low ») confirme le bufferbloat.',
         ],
         more: [
-          'Si ton routeur est une machine Linux, essaie `sudo tc qdisc replace dev eth0 root cake bandwidth 36mbit` (adapte l’interface et le débit), puis `tc -s qdisc show dev eth0` et refais le test sous charge.',
+          'Si ton routeur est une machine Linux, essaie `sudo tc qdisc replace dev eth0 root cake bandwidth 36mbit nat` (`eth0` = l’interface **WAN**, côté box ; adapte aussi le débit), puis `tc -s qdisc show dev eth0` et refais le test sous charge. Pour annuler : `sudo tc qdisc del dev eth0 root`.',
           'Compare `iperf3 -c … -P 1` et `-P 8` vers un serveur lointain : le produit débit × délai explique-t-il l’écart ?',
         ],
       },
@@ -288,7 +288,7 @@ export const measure: Lesson = {
           {
             heading: 'Bufferbloat et SQM',
             items: [
-              'Lien saturé + gros tampon = latence qui explose (20 → 400 ms).',
+              'Lien saturé + gros tampon = latence qui explose (20 → 420 ms).',
               'Teste toujours la latence **sous charge** (`ping` + envoi, `networkQuality`).',
               'SQM = limiter à ~90 % du débit réel + AQM (fq_codel, cake).',
             ],

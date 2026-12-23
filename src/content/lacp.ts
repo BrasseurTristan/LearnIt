@@ -208,7 +208,7 @@ export const lacp: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Les ports d’un même LAG doivent avoir la **même vitesse** et le même duplex. Et un LAG classique relie deux équipements, pas trois : répartir un bond 802.3ad sur deux switchs différents exige un **MLAG** (Multi-Chassis LAG, agrégation sur deux switchs) ou des switchs empilés.',
-        'Mets le LAG en place côté switch **avant** de brancher le second câble, ou le temps de la configuration tu auras deux ports simples vers la même machine.',
+        'L’ordre compte. Configure d’abord le bond 802.3ad sur la machine : sans partenaire LACP, il n’utilise qu’un lien. Crée ensuite le LAG sur le switch, et branche le second câble en dernier. Dans l’autre sens, le switch peut suspendre un port qui ne parle pas LACP, et ta machine disparaît : garde un accès console.',
       ],
       show: all,
       states: { sw: { badge: 'LAG LACP · ports 1-2', status: 'ok' } },
@@ -222,7 +222,7 @@ export const lacp: Lesson = {
       quiz: {
         question:
           'Ton PC (carte 2,5 Gbit/s) copie un unique fichier de 20 Go depuis le NAS, relié par un LAG LACP de deux liens à 1 Gbit/s. À quel débit, au mieux ?',
-        choices: ['2,5 Gbit/s : la carte du PC le permet', '2 Gbit/s : les deux liens s’additionnent', '1 Gbit/s : une seule connexion reste sur un seul lien', '500 Mbit/s : chaque lien en porte la moitié'],
+        choices: ['2,5 Gbit/s : la carte du PC le permet', '2 Gbit/s : les deux liens s’additionnent', '1 Gbit/s : une seule connexion reste sur un seul lien', '500 Mbit/s : chaque lien porte la moitié du fichier, à tour de rôle'],
         answer: 2,
         explanation:
           'Une copie unique est un seul flux TCP : le hachage l’envoie toujours sur le même lien, plafonné à 1 Gbit/s (environ 115 Mo/s, donc près de 3 minutes pour 20 Go). Le LAG aide quand plusieurs flux se partagent les liens, pas pour un seul.',
@@ -241,21 +241,21 @@ export const lacp: Lesson = {
       badge: 'PRATIQUE',
       body: [],
       practice: {
-        goal: 'Lire l’état d’un bond Linux, puis constater avec iperf3 qu’un flux plafonne à la vitesse d’un lien.',
+        goal: 'Lire l’état d’un bond Linux, puis voir avec iperf3 si deux clients simultanés sont répartis sur deux liens.',
         needs: ['Linux (hôte Proxmox par exemple)', 'iperf3 sur le serveur et sur deux clients', 'ethtool'],
         minutes: 20,
         steps: [
           { text: 'Vitesse et duplex de chaque carte (remplace `eno1` par la tienne). Sur macOS : `ifconfig en0 | grep media`.', code: "sudo ethtool eno1 | grep -E 'Speed|Duplex'" },
           { text: 'Si un bond existe, lis son état complet : mode, hachage, état de chaque lien et partenaire LACP.', code: 'cat /proc/net/bonding/bond0' },
           { text: 'Sous Proxmox, la configuration correspondante :', code: 'cat /etc/network/interfaces' },
-          { text: 'Sur le serveur, lance iperf3 en écoute :', code: 'iperf3 -s' },
-          { text: 'Depuis un client, fais envoyer le serveur (`-R`) pendant 10 s, avec une puis quatre connexions (remplace l’adresse) :', code: 'iperf3 -c 192.168.10.20 -R -t 10\niperf3 -c 192.168.10.20 -R -t 10 -P 4' },
-          { text: 'Lance enfin la commande à une connexion depuis **deux** clients en même temps, et compare leurs débits.' },
+          { text: 'Un serveur iperf3 ne traite qu’un test à la fois. Sur le serveur, lances-en deux, dans deux terminaux :', code: 'iperf3 -s -p 5201\niperf3 -s -p 5202' },
+          { text: 'Depuis un client, fais envoyer le serveur (`-R`) pendant 10 s, avec une puis quatre connexions (remplace l’adresse) :', code: 'iperf3 -c 192.168.20.10 -p 5201 -R -t 10\niperf3 -c 192.168.20.10 -p 5201 -R -t 10 -P 4' },
+          { text: 'Lance enfin un test depuis **deux** clients en même temps, la première ligne sur l’un, la seconde sur l’autre, et compare leurs débits :', code: 'iperf3 -c 192.168.20.10 -p 5201 -R -t 10\niperf3 -c 192.168.20.10 -p 5202 -R -t 10' },
         ],
         check: [
           '`/proc/net/bonding/bond0` affiche `Bonding Mode: IEEE 802.3ad Dynamic link aggregation` et `Transmit Hash Policy`, puis `MII Status: up` pour chaque lien.',
           'Un `Partner Mac Address` à `00:00:00:00:00:00` signifie que le switch ne répond pas en LACP.',
-          'Un client seul plafonne vers **940 Mbit/s** sur des liens à 1 Gbit/s, même avec `-P 4` : sa propre carte est la limite.',
+          'Un client seul plafonne vers **940 Mbit/s** sur des liens à 1 Gbit/s, même avec `-P 4` : sa propre carte est la limite. Avec un client à 2,5 Gbit/s, c’est le lien du bond qui limiterait une connexion unique.',
           'Deux clients en même temps : ~940 Mbit/s chacun s’ils sont hachés sur deux liens différents, ~470 chacun s’ils tombent sur le même.',
         ],
         more: [

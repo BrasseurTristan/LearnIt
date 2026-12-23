@@ -15,8 +15,37 @@ import { CheatSheet } from '../exercises/CheatSheet'
 import { PracticeSheet } from '../exercises/PracticeSheet'
 import { Sandbox } from '../exercises/sandbox/Sandbox'
 import type { Lesson, Step } from './types'
+import type { PacketKind } from '../iso/types'
+import type { Insets } from '../iso/layout'
 
 const EMPTY: number[] = []
+
+/** Taille à l’écran d’un élément, suivie en continu. */
+function useSize() {
+  const [el, ref] = useState<HTMLElement | null>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    if (!el) return
+    const measure = () => setSize({ w: el.offsetWidth, h: el.offsetHeight })
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el])
+  return [ref, size] as const
+}
+
+function useIsMobile() {
+  const query = '(max-width: 767px)'
+  const [mobile, setMobile] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const m = window.matchMedia(query)
+    const on = () => setMobile(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return mobile
+}
 
 export function LessonPlayer() {
   const { id, step } = useParams()
@@ -67,6 +96,18 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
 
   const last = index === lesson.steps.length - 1
   const isScene = !step.sandbox && !step.cheatsheet && !step.practice
+  const nextLesson = lessons[lessons.findIndex((l) => l.id === lesson.id) + 1]
+
+  // le schéma occupe ce que le texte et la barre du haut laissent libre
+  const mobile = useIsMobile()
+  const [topRef, top] = useSize()
+  const [textRef, text] = useSize()
+  const zones: Insets[] = mobile
+    ? [{ top: top.h, bottom: 40 }]
+    : [
+        { top: top.h, right: 56, bottom: text.h + 32 },
+        { top: top.h, right: 56, bottom: 96, left: text.w + 56 },
+      ]
 
   return (
     <div className="relative h-full overflow-hidden bg-paper print:h-auto print:overflow-visible">
@@ -75,18 +116,18 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
 
       {isScene && (
         <div className="absolute inset-x-0 top-0 h-[46%] md:inset-0 md:h-auto">
-          <LessonScene lesson={lesson} step={step} index={index} playing={playing} replay={replay} />
+          <LessonScene lesson={lesson} step={step} index={index} playing={playing} replay={replay} zones={zones} />
         </div>
       )}
 
       {/* barre du haut */}
-      <div className="no-print pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-9">
+      <div ref={topRef} className="no-print pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-9">
         <div className="relative flex items-start justify-between gap-3">
           <div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-1.5 md:flex-none md:gap-2">
             <div className="flex items-center gap-2">
               <StepMenu steps={lesson.steps} current={index} seen={seen} onSelect={go} />
               <span className="chip max-sm:!hidden">{lesson.level}</span>
-              {step.badge && <span className={`chip ${step.badge === 'PROBLÈME' ? '!border-danger/50 !text-danger' : ''}`}>{step.badge}</span>}
+              {step.badge && <span className={`chip ${step.sandbox ? 'max-sm:!hidden' : ''} ${step.badge === 'PROBLÈME' ? '!border-danger/50 !text-danger' : ''}`}>{step.badge}</span>}
             </div>
             {isScene && step.metrics && step.metrics.length > 0 && <MetricsBar metrics={step.metrics} />}
           </div>
@@ -105,7 +146,7 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
                 </button>
               </>
             )}
-            {step.sandbox && <NavButtons index={index} last={last} go={go} compact />}
+            {step.sandbox && <NavButtons index={index} last={last} next={nextLesson} go={go} compact />}
           </div>
         </div>
       </div>
@@ -132,16 +173,15 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
         <div
           className={`no-print pointer-events-none absolute inset-x-0 bottom-0 z-10 ${isScene ? 'max-md:top-[46%] max-md:flex max-md:flex-col' : ''}`}
         >
-          {isScene && <div className="h-16 bg-gradient-to-t from-paper/80 to-transparent max-md:hidden" />}
           <div
             className={`flex items-end justify-between gap-6 px-6 pb-6 md:px-8 ${
               isScene
-                ? 'bg-paper/80 max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:border-t max-md:border-line max-md:bg-paper max-md:px-4 max-md:pb-4'
+                ? 'max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:border-t max-md:border-line max-md:bg-paper max-md:px-4 max-md:pb-4'
                 : 'max-md:px-4 max-md:pb-4'
             }`}
           >
             {isScene ? (
-              <div className="pointer-events-auto max-h-[52vh] max-w-[40rem] overflow-y-auto overscroll-contain max-md:max-h-none max-md:min-h-0 max-md:flex-1 max-md:pt-4">
+              <div ref={textRef} className="pointer-events-auto max-h-[62vh] w-full max-w-[40rem] overflow-y-auto overscroll-contain max-md:max-h-none max-md:min-h-0 max-md:flex-1 max-md:pt-4">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={index}
@@ -173,10 +213,10 @@ function Player({ lesson, index }: { lesson: Lesson; index: number }) {
               <div />
             )}
             <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-2">
-              <NavButtons index={index} last={last} go={go} />
+              <NavButtons index={index} last={last} next={nextLesson} go={go} />
               {isScene && (
                 <div className="hidden items-center gap-2 lg:flex">
-                  <Legend />
+                  <Legend step={step} />
                   <span className="flex items-center gap-1 text-[0.7rem] text-muted">
                     <span className="kbd">←</span>
                     <span className="kbd">→</span>
@@ -218,7 +258,7 @@ function StepProgress({ steps, current, seen, onSelect }: { steps: Step[]; curre
   )
 }
 
-function NavButtons({ index, last, go, compact }: { index: number; last: boolean; go: (i: number) => void; compact?: boolean }) {
+function NavButtons({ index, last, next, go, compact }: { index: number; last: boolean; next?: Lesson; go: (i: number) => void; compact?: boolean }) {
   const navigate = useNavigate()
   return (
     <div className="flex items-center gap-2">
@@ -226,8 +266,8 @@ function NavButtons({ index, last, go, compact }: { index: number; last: boolean
         <ArrowLeft size={15} />
       </button>
       {last ? (
-        <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => navigate('/')} aria-label="Terminer">
-          <span className={compact ? 'max-sm:hidden' : ''}>Terminer</span> <Check size={15} />
+        <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => navigate(next ? `/lecon/${next.id}/1` : '/')} title={next?.title} aria-label={next ? `Leçon suivante : ${next.title}` : 'Terminer'}>
+          <span className={compact ? 'max-sm:hidden' : ''}>{next ? 'Leçon suivante' : 'Terminer'}</span> {next ? <ArrowRight size={15} /> : <Check size={15} />}
         </button>
       ) : (
         <button className={`btn btn-primary ${compact ? '' : '!px-5 !py-2.5'}`} onClick={() => go(index + 1)} aria-label="Étape suivante">
@@ -244,12 +284,14 @@ function LessonScene({
   index,
   playing,
   replay,
+  zones,
 }: {
   lesson: Lesson
   step: Step
   index: number
   playing: boolean
   replay: number
+  zones: Insets[]
 }) {
   const packets = useMemo(() => buildPackets(lesson.scene, step.packets ?? [], `s${index}`), [lesson, step, index])
   const loop = useMemo(() => {
@@ -268,19 +310,24 @@ function LessonScene({
       extraLabels={step.labels}
       packets={packets}
       t={tl}
-      reserveTop={0.12}
-      reserveBottom={step.quiz ? 0.4 : 0.28}
-      padding={40}
+      zones={zones}
+      padding={16}
     />
   )
 }
 
-function Legend() {
-  const items: [keyof typeof PACKET_COLORS, string][] = [
-    ['req', 'requête'],
-    ['res', 'réponse'],
-    ['hs', 'handshake'],
-  ]
+const LEGEND: [PacketKind, string][] = [
+  ['req', 'requête'],
+  ['res', 'réponse'],
+  ['hs', 'handshake'],
+  ['hit', 'mis en avant'],
+  ['err', 'erreur ou perte'],
+]
+
+/** Seulement les paquets présents sur le schéma affiché. */
+function Legend({ step }: { step: Step }) {
+  const used = new Set((step.packets ?? []).flatMap((p) => [p.kind ?? 'req', p.returnKind]))
+  const items = LEGEND.filter(([k]) => used.has(k))
   return (
     <div className="flex items-center gap-3 text-[0.7rem] text-muted">
       {items.map(([k, label]) => {

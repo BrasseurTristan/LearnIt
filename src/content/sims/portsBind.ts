@@ -58,7 +58,7 @@ export function simulatePortsBind(config: SimConfig): SimResult {
     badges.db = dbExposed ? { text: 'exposée au LAN', status: 'hot' } : { text: `écoute ${db}:5432`, status: 'ok' }
     badges.ssh = sshOk ? { text: 'écoute 0.0.0.0:22', status: 'ok' } : { text: 'bloqué par le pare-feu', status: 'hot' }
     if (fw !== 'off') badges.srv = { text: fw === 'web' ? 'pare-feu : 3000' : 'pare-feu : 22, 3000', status: 'ok' }
-    else if (!webOk && k % 4 < 2) badges.srv = { text: 'RST : connexion refusée', status: 'warn' }
+    else if (!webOk && k % 4 < 2) badges.srv = { text: 'connexion refusée', status: 'warn' }
 
     frames.push({ t, load: {}, down: [], badges, metrics: { pages, refused, scans } })
     k++
@@ -94,10 +94,12 @@ export function simulatePortsBind(config: SimConfig): SimResult {
 function insight(o: { web: string; db: string; fw: string; webOk: boolean; dbExposed: boolean; sshOk: boolean; pass: boolean }) {
   if (o.pass)
     return o.db === '127.0.0.1'
-      ? 'Ça tient ! Le tableau de bord écoute sur toutes les interfaces (0.0.0.0) pour que le PC l’atteigne, la base n’écoute que sur 127.0.0.1 car seul le tableau de bord, sur la même machine, lui parle. Le pare-feu ajoute une seconde barrière.'
+      ? `Ça tient ! Le tableau de bord écoute sur toutes les interfaces (0.0.0.0) pour que le PC l’atteigne, la base n’écoute que sur 127.0.0.1 car seul le tableau de bord, sur la même machine, lui parle. ${
+          o.fw === 'off' ? 'Tu peux ajouter une seconde barrière : le pare-feu, en autorisant 22 et 3000.' : 'Le pare-feu ajoute une seconde barrière.'
+        }`
       : 'Ça tient, grâce au pare-feu seul : la base écoute encore sur toutes les interfaces. Le jour où une règle saute, elle est exposée. Fais-la écouter sur 127.0.0.1 : deux barrières valent mieux qu’une.'
   if (!o.webOk)
-    return 'Le tableau de bord écoute sur 127.0.0.1, l’adresse de boucle locale : seule la machine elle-même peut le joindre. Le PC reçoit un RST, « connexion refusée ». Il doit écouter sur 0.0.0.0 (ou sur 192.168.1.10).'
+    return 'Le tableau de bord écoute sur 127.0.0.1, l’adresse de boucle locale : seule la machine elle-même peut le joindre. Le PC reçoit « connexion refusée ». Il doit écouter sur 0.0.0.0 (ou sur 192.168.1.10).'
   if (!o.sshOk)
     return 'Le pare-feu n’ouvre que le port 3000 : la prochaine connexion SSH est jetée, et tu n’as plus d’accès pour administrer le serveur. Ouvre toujours SSH avant d’activer un pare-feu à distance.'
   if (o.dbExposed)

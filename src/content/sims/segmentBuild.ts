@@ -1,4 +1,4 @@
-import { Camera, Film, Globe, House, Network, Router, Search, Server, ShieldCheck, Smartphone, Wifi } from 'lucide-react'
+import { Camera, Film, Globe, House, Network, Router, Search, Server, ShieldCheck, Smartphone, Split, Wifi } from 'lucide-react'
 import type { IsoEdge, PacketKind } from '../../iso/types'
 import type { SandboxScenario, SimConfig, SimEvent, SimFrame, SimResult } from '../../exercises/sandbox/types'
 
@@ -66,14 +66,14 @@ export function simulateSegmentBuild(config: SimConfig): SimResult {
   let k = 0
   for (let t = 0; t < DURATION - 1e-9; t += DT) {
     const vlansUp = VLANS.filter((v) => reachesGw(l, v)).length
-    const vms = [vmUp(l, 20), vmUp(l, 20), vmUp(l, 40)].filter(Boolean).length
+    const vms = [vmUp(l, 20), vmUp(l, 20), vmUp(l, 20), vmUp(l, 40)].filter(Boolean).length
 
     const phase = k % 8
     if (phase === 0) send(t, ['pc', 'sw', 'gw', 'isp'], 'req', reachesGw(l, 10) ? undefined : 1)
     if (phase === 1) {
-      // Un téléphone de la maison regarde un film sur Jellyfin (VLAN 30 → 20, autorisé en 443).
+      // Un téléphone de la maison regarde un film sur Jellyfin (VLAN 30 → proxy en VLAN 20, autorisé en 443).
       const ok = reachesGw(l, 30) && vmUp(l, 20) && l.rules !== 'deny'
-      send(t, ['phone', 'ap', 'sw', 'gw', 'sw', 'hv', 'jelly'], 'req', ok ? undefined : reachesGw(l, 30) ? 3 : 2)
+      send(t, ['phone', 'ap', 'sw', 'gw', 'sw', 'hv', 'proxy', 'jelly'], 'req', ok ? undefined : reachesGw(l, 30) ? 3 : 2)
     }
     if (phase === 3) {
       // La caméra (firmware douteux) tente de joindre le PC d'admin, puis un téléphone.
@@ -102,7 +102,7 @@ export function simulateSegmentBuild(config: SimConfig): SimResult {
     else if (l.gwOk) badges.gw = { text: l.rules === 'allow' ? 'tout autorisé' : l.rules === 'deny' ? 'tout bloqué' : 'refus par défaut', status: l.rules === 'strict' ? 'ok' : 'warn' }
     if (config.placed.sw === 'dumb') badges.sw = { text: 'pas de VLAN', status: 'hot' }
     else if (l.swOk) badges.sw = { text: l.uplink === 'trunk' ? 'trunk 10,20,30,40' : 'access VLAN 10', status: l.uplink === 'trunk' ? 'ok' : 'warn' }
-    badges.hv = { text: `${l.hvport === 'trunk' ? 'trunk' : 'access 20'} · ${l.bridge === 'aware' ? 'VLAN-aware' : 'pont simple'}`, status: vms === 3 ? 'ok' : 'warn' }
+    badges.hv = { text: `${l.hvport === 'trunk' ? 'trunk' : 'access 20'} · ${l.bridge === 'aware' ? 'VLAN-aware' : 'pont simple'}`, status: vms === 4 ? 'ok' : 'warn' }
     badges.ha = vmUp(l, 40) ? { text: 'VLAN 40', status: 'ok' } : { text: 'pas de réseau', status: 'hot' }
     badges.cam = { text: `VLAN ${camVlan}`, status: camVlan === 40 ? 'ok' : 'warn' }
     if (l.apOk) badges.ap = { text: l.ssid === 'per' ? 'Maison→30 · IoT→40' : 'un SSID → 30', status: l.ssid === 'per' ? 'ok' : 'warn' }
@@ -128,7 +128,7 @@ export function simulateSegmentBuild(config: SimConfig): SimResult {
         ? 'le lien vers le pare-feu est en access VLAN 10 : seul le VLAN 10 a sa passerelle'
         : 'les 4 VLAN ont leur passerelle en .1'
   const vmDetail = vmsOk
-    ? 'Jellyfin et DNS en VLAN 20, Home Assistant en VLAN 40'
+    ? 'proxy, Jellyfin et DNS en VLAN 20, Home Assistant en VLAN 40'
     : l.hvport !== 'trunk'
       ? 'le port de l’hyperviseur en access 20 : le VLAN 40 n’y arrive jamais'
       : l.bridge !== 'aware'
@@ -161,7 +161,7 @@ export function simulateSegmentBuild(config: SimConfig): SimResult {
 
 function insight(l: Lab, config: SimConfig, pass: boolean) {
   if (pass)
-    return 'Ça tient ! Le pare-feu route les 4 VLAN sur un seul câble tagué, le switch transporte tous les VLAN vers l’hyperviseur et le point d’accès, le pont VLAN-aware range chaque VM dans le sien, et les règles laissent passer le strict nécessaire : DNS, Jellyfin, admin vers tout.'
+    return 'Ça tient ! Le pare-feu route les 4 VLAN sur un seul câble tagué, le switch transporte tous les VLAN vers l’hyperviseur et le point d’accès, le pont VLAN-aware range chaque VM dans le sien, et les règles laissent passer le strict nécessaire : DNS, Jellyfin par le proxy, admin vers tout.'
   if (config.placed.gw === 'isprouter')
     return 'La box de l’opérateur ne sait gérer qu’un réseau local : elle ne crée pas de passerelle par VLAN et ne filtre pas entre eux. Il faut un vrai routeur-pare-feu (OPNsense, pfSense, OpenWrt…) qui porte une sous-interface par VLAN.'
   if (config.placed.sw === 'dumb')
@@ -182,7 +182,8 @@ function insight(l: Lab, config: SimConfig, pass: boolean) {
 function edges(config: SimConfig): IsoEdge[] {
   const out: IsoEdge[] = [
     { id: 'e-hv-ha', from: 'hv', to: 'ha', via: [[-4, -4]] },
-    { id: 'e-hv-jelly', from: 'hv', to: 'jelly' },
+    { id: 'e-hv-proxy', from: 'hv', to: 'proxy' },
+    { id: 'e-proxy-jelly', from: 'proxy', to: 'jelly' },
     { id: 'e-hv-dns', from: 'hv', to: 'dns', via: [[4, -4]] },
   ]
   const p = config.placed
@@ -204,7 +205,7 @@ export const segmentBuild: SandboxScenario = {
   id: 'reseau-segmente-synthese',
   title: 'Construis-le : le homelab segmenté',
   situation: [
-    'Le plan : VLAN 10 Admin (ton PC), 20 Serveurs (Jellyfin et DNS local en VM), 30 Maison (les téléphones en Wi-Fi), 40 IoT (une caméra Wi-Fi et la VM Home Assistant qui la pilote).',
+    'Le plan : VLAN 10 Admin (ton PC), 20 Serveurs (reverse proxy, Jellyfin et DNS local en VM), 30 Maison (les téléphones en Wi-Fi), 40 IoT (une caméra Wi-Fi et la VM Home Assistant qui la pilote).',
     'Pose le routeur, le switch et le point d’accès, puis règle les ports, le pont de l’hyperviseur, le Wi-Fi et les règles entre VLAN.',
   ],
   goal: 'Les 4 VLAN routés, chaque VM dans son VLAN, la caméra isolée, le DNS local joignable par tous.',
@@ -215,7 +216,8 @@ export const segmentBuild: SandboxScenario = {
     { id: 'cam', shape: 'block', at: [-8.5, -2.5], icon: Camera, title: 'Caméra', size: 0.7, height: 0.8 },
     { id: 'hv', shape: 'block', at: [0, -4], color: 'lilac', icon: Server, title: 'Hyperviseur', height: 1.3 },
     { id: 'ha', shape: 'block', at: [-4, -8], color: 'mint', icon: House, title: 'Home\nAssistant', size: 0.8, height: 0.8 },
-    { id: 'jelly', shape: 'block', at: [0, -8], color: 'mint', icon: Film, title: 'Jellyfin', size: 0.8, height: 0.8 },
+    { id: 'proxy', shape: 'block', at: [0, -8], color: 'mint', icon: Split, title: 'Reverse\nproxy', subtitle: '10.0.20.20', size: 0.8, height: 0.8 },
+    { id: 'jelly', shape: 'block', at: [0, -12], color: 'mint', icon: Film, title: 'Jellyfin', subtitle: '10.0.20.30', size: 0.8, height: 0.8 },
     { id: 'dns', shape: 'block', at: [4, -8], color: 'mint', icon: Search, title: 'DNS local', subtitle: '10.0.20.53', size: 0.8, height: 0.8 },
   ],
   labels: [{ id: 'l-pc', node: 'pc', text: 'PC d’admin · VLAN 10', dy: 88 }],
@@ -282,7 +284,7 @@ export const segmentBuild: SandboxScenario = {
   edges,
   metrics: [
     { key: 'vlans', label: 'VLAN routés', unit: '/ 4', danger: (v) => v < 4 },
-    { key: 'vms', label: 'VM en ligne', unit: '/ 3', danger: (v) => v < 3 },
+    { key: 'vms', label: 'VM en ligne', unit: '/ 4', danger: (v) => v < 4 },
     { key: 'leaks', label: 'Accès IoT interdits', unit: '', danger: (v) => v > 0 },
   ],
   simulate: simulateSegmentBuild,

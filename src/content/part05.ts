@@ -4,7 +4,7 @@ import { vlan } from './vlan'
 import { stp } from './stp'
 import { lacp } from './lacp'
 
-/** Partie 5 : Commutation. Les leçons de cette partie, dans l’ordre voulu (le tri par niveau est fait par index.ts). */
+/** Partie 5 : Commutation. L’ordre des leçons est l’ordre affiché. */
 export const part05 = {
   title: 'Commutation',
   tagline: 'Switchs, VLAN, boucles et agrégation : organiser le réseau local.',

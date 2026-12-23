@@ -1,4 +1,4 @@
-import { Cable, FlaskConical, HardDrive, Network, Router, Server } from 'lucide-react'
+import { Cable, FlaskConical, House, Network, Router, Server } from 'lucide-react'
 import type { Lesson } from '../lesson/types'
 import { vmTrunk } from './sims/vmTrunk'
 
@@ -21,7 +21,7 @@ export const vmNetwork: Lesson = {
       { id: 'nic', shape: 'block', at: [-3, 2], color: 'stone', icon: Cable, title: 'enp1s0', subtitle: 'carte physique', size: 0.8, height: 0.7 },
       { id: 'br', shape: 'block', at: [1, 2], color: 'sky', icon: Network, title: 'vmbr0', subtitle: '192.168.1.5', height: 0.8 },
       { id: 'vm1', shape: 'block', at: [6, 6], color: 'mint', icon: Server, title: 'VM web', subtitle: 'net0 · virtio', size: 0.9, height: 1 },
-      { id: 'vm2', shape: 'block', at: [6, 2], color: 'mint', icon: HardDrive, title: 'VM NAS', subtitle: 'net0 · virtio', size: 0.9, height: 1 },
+      { id: 'vm2', shape: 'block', at: [6, 2], color: 'mint', icon: House, title: 'VM domotique', subtitle: 'net0 · virtio', size: 0.9, height: 1 },
       { id: 'vm3', shape: 'block', at: [6, -2], color: 'mint', icon: FlaskConical, title: 'VM test', subtitle: 'net0 · virtio', size: 0.9, height: 1 },
     ],
     edges: [
@@ -108,7 +108,7 @@ export const vmNetwork: Lesson = {
       title: 'Plusieurs VLAN sur un seul câble',
       badge: 'CONCEPT',
       body: [
-        'Tu veux la VM web dans le VLAN 20 (services) et le NAS dans le VLAN 30 (stockage). Mais l’hôte n’a qu’un câble. Le port du switch doit donc être un **trunk** (port qui transporte plusieurs VLAN étiquetés) : il porte les VLAN 10, 20 et 30 à la fois.',
+        'Tu veux la VM web dans le VLAN 20 (serveurs) et la VM domotique dans le VLAN 40 (IoT), avec les objets qu’elle pilote. Mais l’hôte n’a qu’un câble. Le port du switch doit donc être un **trunk** (port qui transporte plusieurs VLAN étiquetés) : il porte les VLAN 10, 20 et 40 à la fois.',
         'Sur un trunk, chaque trame porte une étiquette de 4 octets définie par la norme **IEEE 802.1Q** (norme des VLAN), glissée après les adresses MAC : elle indique le numéro du VLAN, de 1 à 4094.',
         'Les trames **sans** étiquette sur un trunk tombent dans son **native VLAN** (VLAN natif) : le VLAN 1 par défaut sur la plupart des switchs. Retiens-le, il cause la moitié des pannes.',
       ],
@@ -119,8 +119,8 @@ export const vmNetwork: Lesson = {
         { path: ['rt', 'sw', 'nic'], kind: 'res', delay: 0.5, dur: 1.4 },
         { path: ['rt', 'sw', 'nic'], kind: 'hs', delay: 1, dur: 1.4 },
       ],
-      labels: [{ id: 'tags', node: 'nic', text: 'VID 10 · VID 20 · VID 30', tone: 'code', dy: -70 }],
-      states: { sw: { badge: 'trunk 10,20,30', status: 'ok' } },
+      labels: [{ id: 'tags', node: 'nic', text: 'VID 10 · VID 20 · VID 40', tone: 'code', dy: -70 }],
+      states: { sw: { badge: 'trunk 10,20,40', status: 'ok' } },
     },
     {
       short: 'VLAN-aware',
@@ -132,7 +132,7 @@ export const vmNetwork: Lesson = {
         'La VM ne voit que des trames ordinaires : rien à configurer chez elle, et elle ne peut pas sortir de son VLAN en forgeant une étiquette. Proxmox sait aussi faire sans VLAN-aware (il crée alors un bridge `vmbr0v20` par VLAN), mais le mode VLAN-aware est plus simple à lire.',
       ],
       show: all,
-      states: { vm1: { badge: 'tag 20', status: 'ok' }, vm2: { badge: 'tag 30', status: 'ok' }, vm3: { badge: 'tag 20', status: 'ok' } },
+      states: { vm1: { badge: 'tag 20', status: 'ok' }, vm2: { badge: 'tag 40', status: 'ok' }, vm3: { badge: 'tag 20', status: 'ok' } },
       packets: [
         { path: ['vm1', 'br', 'nic', 'sw', 'rt'], kind: 'req', delay: 0, dur: 2.4 },
         { path: ['rt', 'sw', 'nic', 'br', 'vm2'], kind: 'res', delay: 1, dur: 2.4 },
@@ -147,9 +147,9 @@ export const vmNetwork: Lesson = {
       title: 'L’IP de gestion sur son propre VLAN',
       badge: 'PROBLÈME',
       body: [
-        'L’interface web de Proxmox (port **8006**) et son SSH donnent les clés de toutes tes VM. Ils n’ont rien à faire dans le VLAN des services, ou pire, des objets connectés.',
-        'Place l’IP de l’hôte sur une **management interface** (interface de gestion) dédiée : `vmbr0.10`, une sous-interface étiquetée VLAN 10, avec `192.168.10.5/24`. Laissée sur `vmbr0`, l’IP partirait sans étiquette et tomberait dans le VLAN natif du trunk.',
-        'Piège : changer cette configuration à distance coupe ta propre session. Garde un accès console (écran et clavier, ou l’IPMI du serveur) et applique avec `ifreload -a` en sachant comment revenir en arrière.',
+        'L’interface web de Proxmox (port **8006**) et son SSH donnent les clés de toutes tes VM. Ils n’ont rien à faire dans le VLAN des serveurs, ou pire, des objets connectés.',
+        'Place l’IP de l’hôte sur une **management interface** (interface de gestion) dédiée : `vmbr0.10`, une sous-interface étiquetée VLAN 10, avec `192.168.10.5/24`. La passerelle y passe aussi. Laissée sur `vmbr0`, l’IP partirait sans étiquette et tomberait dans le VLAN natif du trunk.',
+        'Piège : changer cette configuration à distance coupe ta propre session. Garde un accès console (écran et clavier, ou l’IPMI du serveur) et mets la nouvelle IP dans `/etc/hosts`, puis applique avec `ifreload -a`.',
       ],
       show: all,
       states: { br: { title: 'vmbr0.10', subtitle: '192.168.10.5', badge: 'gestion : VLAN 10', status: 'ok' } },
@@ -179,8 +179,8 @@ export const vmNetwork: Lesson = {
         question:
           'La VM web a le tag **20** sur un bridge VLAN-aware, relié à un trunk qui porte le VLAN 20. Que faut-il configurer **dans la VM** pour qu’elle soit dans le VLAN 20 ?',
         choices: [
-          'Une sous-interface `eth0.20` avec l’IP de la VM',
-          'Rien de particulier : elle reçoit des trames non étiquetées, le bridge gère l’étiquette',
+          'Une sous-interface `eth0.20`, qui portera l’IP de la VM',
+          'Rien de particulier : le bridge gère l’étiquette',
           'Activer le mode trunk sur sa carte virtio',
           'Lui donner une MAC du VLAN 20',
         ],

@@ -9,8 +9,8 @@ const DT = 0.5
 const DEVICES = ['srv', 'nvr', 'cam', 'guest'] as const
 type Device = (typeof DEVICES)[number]
 
-const VLAN_OF: Record<string, number> = { a1: 1, a10: 10, a20: 20, a30: 30 }
-const IOT = 20
+const VLAN_OF: Record<string, number> = { a1: 1, a20: 20, a40: 40, a50: 50 }
+const IOT = 40
 
 interface Net {
   vlan: Record<Device, number>
@@ -23,7 +23,7 @@ function readConfig(config: SimConfig): Net {
   const vlan = {} as Record<Device, number>
   for (const d of DEVICES) vlan[d] = VLAN_OF[config.settings[`p-${d}`] ?? 'a1'] ?? 1
   const uplink = config.settings.uplink ?? 'a1'
-  return { vlan, upVlans: uplink === 'trunk' ? [10, 20, 30] : [1], fw: config.settings.fw ?? 'open' }
+  return { vlan, upVlans: uplink === 'trunk' ? [20, 40, 50] : [1], fw: config.settings.fw ?? 'open' }
 }
 
 type Route = { ok: boolean; path: string[] }
@@ -90,7 +90,7 @@ export function simulateVlanLab(config: SimConfig): SimResult {
     for (const d of DEVICES) badges[d] = { text: n.vlan[d] === 1 ? 'VLAN 1 (défaut)' : `VLAN ${n.vlan[d]}` }
     if (leaks > 0 && guestToSrv.ok) badges.srv = { text: 'exposé aux invités', status: 'hot' }
     if (inet.cam.ok && t >= DT * 3) badges.cam = { text: `VLAN ${n.vlan.cam} · parle au cloud`, status: 'warn' }
-    badges.rt = { text: n.upVlans.length > 1 ? 'trunk 10 · 20 · 30' : 'un seul réseau', status: n.upVlans.length > 1 ? 'ok' : 'warn' }
+    badges.rt = { text: n.upVlans.length > 1 ? 'trunk 20 · 40 · 50' : 'un seul réseau', status: n.upVlans.length > 1 ? 'ok' : 'warn' }
 
     frames.push({
       t,
@@ -128,10 +128,10 @@ export function simulateVlanLab(config: SimConfig): SimResult {
 
 function vlanInsight(n: Net, o: { isolated: boolean; everyoneOnline: boolean; camOnlyNvr: boolean; camToNvr: boolean; camToInternet: boolean; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! Trois VLAN, trois domaines de diffusion : les caméras parlent au NVR dans leur propre VLAN, sans passer par le routeur. Le trunk amène les trois réseaux au routeur, qui sert de passerelle à chacun et ne laisse sortir que vers Internet, sauf pour l’IoT. Pour regarder les vidéos depuis ton PC, tu ajouteras une seule règle : VLAN 10 → NVR.'
-  if (!n.upVlans.includes(10) && !n.upVlans.includes(20) && Object.values(n.vlan).some((v) => v !== 1))
+    return 'Ça tient ! Trois VLAN, trois domaines de diffusion : les caméras parlent au NVR dans leur propre VLAN, sans passer par le routeur. Le trunk amène les trois réseaux au routeur, qui sert de passerelle à chacun et ne laisse sortir que vers Internet, sauf pour l’IoT. Pour regarder les vidéos depuis ton PC, tu ajouteras une seule règle : de ton VLAN vers le NVR.'
+  if (!n.upVlans.includes(20) && !n.upVlans.includes(40) && Object.values(n.vlan).some((v) => v !== 1))
     return 'Le lien vers le routeur est un port access en VLAN 1 : seul le VLAN 1 atteint le routeur. Les appareils placés dans d’autres VLAN n’ont plus de passerelle, donc plus d’Internet. Ce lien doit être un trunk qui transporte tous les VLAN, étiquetés.'
-  if (n.upVlans.includes(10) && Object.values(n.vlan).some((v) => v === 1))
+  if (n.upVlans.includes(20) && Object.values(n.vlan).some((v) => v === 1))
     return 'Un appareil est resté dans le VLAN 1 par défaut, que le trunk ne transporte pas : il est coupé du routeur. Range chaque port dans le VLAN de son rôle.'
   if (!o.isolated && n.vlan.guest === n.vlan.srv)
     return 'Invités et serveurs sont dans le même VLAN : même domaine de diffusion, ils se voient directement, sans que le routeur puisse filtrer quoi que ce soit. Chaque rôle a son VLAN.'
@@ -159,9 +159,9 @@ const edges = (): IsoEdge[] => [
 
 const access = [
   { value: 'a1', label: 'Access VLAN 1 (défaut)' },
-  { value: 'a10', label: 'Access VLAN 10 · serveurs' },
-  { value: 'a20', label: 'Access VLAN 20 · IoT' },
-  { value: 'a30', label: 'Access VLAN 30 · invités' },
+  { value: 'a20', label: 'Access VLAN 20 · serveurs' },
+  { value: 'a40', label: 'Access VLAN 40 · IoT' },
+  { value: 'a50', label: 'Access VLAN 50 · invités' },
 ]
 
 export const vlanLab: SandboxScenario = {
@@ -195,7 +195,7 @@ export const vlanLab: SandboxScenario = {
       default: 'a1',
       options: [
         { value: 'a1', label: 'Access VLAN 1', hint: 'Un seul réseau, trames sans étiquette.' },
-        { value: 'trunk', label: 'Trunk : 10, 20, 30 étiquetés', hint: 'Les trois VLAN sur le même câble, avec un tag 802.1Q.' },
+        { value: 'trunk', label: 'Trunk : 20, 40, 50 étiquetés', hint: 'Les trois VLAN sur le même câble, avec un tag 802.1Q.' },
       ],
     },
     {

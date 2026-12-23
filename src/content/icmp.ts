@@ -141,9 +141,9 @@ export const icmp: Lesson = {
       title: 'Les étoiles * * *',
       badge: 'PROBLÈME',
       body: [
-        'Une ligne `3  * * *` veut dire : aucune réponse à temps pour ce saut. Ce routeur laisse bien **passer** les sondes suivantes (au TTL plus grand), mais n’envoie pas de Time Exceeded pour celles qui meurent chez lui : il les filtre, ou en limite le débit.',
+        'Une ligne `3  * * *` veut dire : aucune réponse à temps pour ce saut. Ce routeur **laisse passer** les sondes suivantes, mais n’envoie pas de Time Exceeded pour celles qui meurent chez lui.',
         'Si les lignes suivantes répondent, **tout va bien** : ce routeur est juste discret. Si les étoiles continuent jusqu’à la fin, c’est la destination (ou un pare-feu devant elle) qui ne répond pas, ou le chemin qui est vraiment coupé.',
-        'Pour départager, change de sondes : `traceroute -I` (ICMP) ou, sous Linux, `traceroute -T -p 443` (TCP) passent souvent là où l’UDP est filtré.',
+        'Pour départager, change de sondes : `traceroute -I` (ICMP) ou, sous Linux, `traceroute -T -p 443` (TCP), avec `sudo` si le système refuse, passent souvent là où l’UDP est filtré.',
       ],
       show: all,
       labels: [traceLines[0], traceLines[1], term('h3s', '3  * * *', 2), traceLines[3]],
@@ -174,9 +174,10 @@ export const icmp: Lesson = {
       title: 'Pourquoi ne pas bloquer tout ICMP',
       badge: 'PROBLÈME',
       body: [
-        'Réflexe tentant sur un pare-feu : « ICMP, c’est pour les pirates, je bloque tout ». Mauvaise idée.',
-        'Le code 4 fait marcher le **PMTUD** (Path MTU Discovery, découverte du MTU du chemin) : c’est lui qui dit à ton PC de réduire ses paquets quand un lien du chemin (un tunnel VPN, une connexion PPPoE) accepte moins de 1 500 octets. Bloqué, les petits échanges passent, mais les gros transferts **gèlent** sans la moindre erreur : un trou noir.',
-        'En IPv6, c’est pire : la découverte des voisins (l’équivalent d’ARP) et le PMTUD passent par ICMPv6. Sur ton pare-feu, autorise au minimum les types 3 et 11 (et leurs équivalents ICMPv6), et l’echo request avec une limite de débit.',
+        '« ICMP, c’est pour les pirates, je bloque tout » : mauvaise idée.',
+        'Le code 4 fait marcher le **PMTUD** (Path MTU Discovery, découverte de la MTU du chemin) : il dit à ton PC de réduire ses paquets quand un lien du chemin (un tunnel VPN, par exemple) accepte moins de 1 500 octets. Sans lui, les petits échanges passent, mais les gros transferts **gèlent** sans erreur.',
+        'Autorise au minimum les types 3 et 11, et l’echo request (limité en débit).',
+        'En IPv6, c’est pire : la découverte des voisins (l’équivalent d’ARP) et le PMTUD passent par ICMPv6. Autorise les types **1 à 4** (erreurs) et, vers le pare-feu lui-même, **133 à 136** (voisins et routeurs).',
       ],
       show: all,
       labels: [code('big', 'pc', '1 500 octets, DF = ne pas fragmenter', -130)],
@@ -217,7 +218,7 @@ export const icmp: Lesson = {
           'Ton traceroute vers un serveur affiche `* * *` au saut 3, puis les sauts 4 à 9 répondent normalement, et la destination aussi. Que conclus-tu ?',
         choices: [
           'Le routeur du saut 3 est en panne : le chemin est coupé',
-          'Le routeur du saut 3 transmet le trafic mais ne répond pas aux sondes',
+          'Le routeur du saut 3 transmet, mais reste muet',
           'Le serveur de destination bloque traceroute',
           'Il y a 30 % de pertes sur ta connexion',
         ],
@@ -238,7 +239,7 @@ export const icmp: Lesson = {
         choices: [
           'Le VPN a besoin du ping pour rester ouvert',
           'Le DNS passe par ICMP',
-          'Les messages « fragmentation nécessaire » ne passent plus : les gros paquets se perdent sans que l’émetteur le sache',
+          'L’émetteur n’apprend plus que ses gros paquets sont jetés',
           'TCP utilise ICMP pour ses accusés de réception',
         ],
         answer: 2,
@@ -321,7 +322,7 @@ export const icmp: Lesson = {
             heading: 'Pièges',
             items: [
               'Bloquer tout ICMP casse le PMTUD : gros transferts figés sans erreur.',
-              'En IPv6, bloquer ICMPv6 casse aussi la découverte des voisins.',
+              'En IPv6, bloquer ICMPv6 casse aussi la découverte des voisins : laisse passer 1 à 4, et 133 à 136 vers le pare-feu.',
               'Un saut intermédiaire plus lent que le suivant n’est pas un problème.',
             ],
           },

@@ -8,7 +8,7 @@ Le moteur (schémas isométriques, lecteur de leçon, bacs à sable, progression
 
 ## Le parcours
 
-10 parties : fondamentaux, adressage IP, transport, routage, commutation (VLAN, Spanning Tree), services réseau (DNS local, NTP, mDNS), sécurité (pare-feu, zones, WireGuard, TLS), web et services (reverse proxy, réseau Docker et des VM), physique et Wi-Fi, et des études de cas homelab pour finir.
+10 parties : fondamentaux, adressage IP, transport, routage, commutation (VLAN, Spanning Tree), services réseau (DNS local, NTP, mDNS), sécurité (pare-feu, zones, WireGuard, TLS), web et services (reverse proxy, partage de fichiers NFS/SMB, réseau Docker et des VM), physique et Wi-Fi, et des études de cas homelab pour finir.
 
 Les faits et les chiffres du cours viennent de spécifications et de documentations officielles, listées dans [SOURCES.md](SOURCES.md).
 

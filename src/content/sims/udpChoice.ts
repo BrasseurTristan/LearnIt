@@ -102,7 +102,7 @@ export function simulateUdpChoice(config: SimConfig): SimResult {
 
     const badges: SimFrame['badges'] = {}
     if (vDelay > MAX_DELAY) badges.visio = { text: 'image figée', status: 'hot' }
-    else if (vLostHere && video === 'udp') badges.visio = { text: 'image masquée', status: 'warn' }
+    else if (vLostHere && video === 'udp') badges.visio = { text: 'perte masquée', status: 'warn' }
     else badges.visio = { text: `${fr(vDelay)} ms`, status: 'ok' }
     if (backup === 'udp' && backupLostAt[s] > 0) badges.nas = { text: `${holes} trous`, status: 'hot' }
     else if (backup === 'tcp' && backupLostAt[s] > 0) badges.nas = { text: 'renvoi…', status: 'ok' }
@@ -149,8 +149,8 @@ export function simulateUdpChoice(config: SimConfig): SimResult {
       ok: maxVideoDelay <= MAX_DELAY && videoLossPct <= MAX_VIDEO_LOSS,
       detail:
         frozen > 0
-          ? `${frozen} images en retard, jusqu’à ${fr(maxVideoDelay)} ms : l’image se fige`
-          : `délai ${fr(maxVideoDelay)} ms, ${fr(videoLossPct, 1)} % d’images perdues et masquées`,
+          ? `${frozen} paquets en retard, jusqu’à ${fr(maxVideoDelay)} ms : l’image se fige`
+          : `délai ${fr(maxVideoDelay)} ms, ${fr(videoLossPct, 1)} % de paquets perdus et masqués`,
     },
     {
       label: 'Sauvegarde intacte',
@@ -169,9 +169,9 @@ export function simulateUdpChoice(config: SimConfig): SimResult {
 
 function insight(o: { video: string; backup: string; dns: string; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! L’appel vidéo en UDP perd une image de temps en temps, que le lecteur masque, mais ne s’arrête jamais pour attendre un renvoi. La sauvegarde en TCP arrive entière, un peu plus lentement. Et le DNS en UDP répond en un seul aller-retour.'
+    return 'Ça tient ! L’appel vidéo en UDP perd un paquet de temps en temps, ce que le lecteur masque, mais ne s’arrête jamais pour attendre un renvoi. La sauvegarde en TCP arrive entière, un peu plus lentement. Et le DNS en UDP répond en un seul aller-retour.'
   if (o.video === 'tcp')
-    return 'En TCP, chaque paquet vidéo perdu est renvoyé après le timer, et tous ceux qui le suivent attendent derrière lui : l’image se fige plus de 200 ms. Une image arrivée en retard ne sert à rien ; mieux vaut la sauter : UDP.'
+    return 'En TCP, chaque paquet vidéo perdu est renvoyé après le timer, et tous ceux qui le suivent attendent derrière lui : l’image se fige plus de 200 ms. Un paquet arrivé en retard ne sert à rien ; mieux vaut le sauter : UDP.'
   if (o.backup === 'udp')
     return 'En UDP, personne ne renvoie ce qui est perdu : 2 % de pertes, c’est une archive trouée, donc inutilisable. Une sauvegarde doit arriver entière : TCP.'
   if (o.dns === 'tcp')

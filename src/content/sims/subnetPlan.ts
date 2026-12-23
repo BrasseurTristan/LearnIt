@@ -126,7 +126,7 @@ export function simulateSubnetPlan(config: SimConfig): SimResult {
 
 function insight(o: { tooSmall: Group[]; overlaps: boolean; freeCount: number; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! Chaque groupe a la taille juste au-dessus de son besoin, passerelle comprise, et les blocs sont rangés du plus grand au plus petit en partant de .0 : ils s’alignent sans trou et laissent un /26 entier pour un futur réseau.'
+    return 'Ça tient ! Chaque groupe a la taille juste au-dessus de son besoin, passerelle comprise, chaque bloc commence à un multiple de sa taille, et un /26 entier reste libre pour un futur réseau. Rangés du plus grand au plus petit en partant de .0, les blocs s’alignent même sans aucun trou.'
   if (o.overlaps)
     return 'Deux sous-réseaux se recouvrent : certaines adresses appartiennent aux deux, et le routeur ne sait plus de quel côté livrer un paquet. Un bloc /26 commence à un multiple de 64, un /27 à un multiple de 32 : vérifie que chaque plage commence après la fin de la précédente.'
   if (o.tooSmall.length)

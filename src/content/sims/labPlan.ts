@@ -238,6 +238,6 @@ export const labPlan: SandboxScenario = {
   speed: 1,
   hints: [
     'Liste tous les réseaux qui existeront un jour en même temps : tes VLAN, le tunnel, le bridge Docker, et le Wi-Fi de l’hôtel où tu seras.',
-    'Dans chaque /24 : .1 pour la passerelle, .2 à .49 pour les adresses fixes, et le DHCP seulement au-delà.',
+    'Dans chaque /24 : .1 pour la passerelle, .2 à .49 pour les adresses fixes, .50 à .99 pour les réservations, et la plage DHCP seulement au-delà.',
   ],
 }

@@ -123,7 +123,7 @@ function insight(sw: string | undefined, media: string, pass: boolean) {
       : 'Ça tient ! Le Cat6a porte le 10GBASE-T jusqu’à 100 m, et le switch de 150 W alimente les deux AP (30 W réservés chacun) et les quatre caméras (15,4 W chacune), soit 121,6 W.'
   if (!sw) return 'Sans switch, rien n’est relié ni alimenté : pose d’abord un switch dans la baie.'
   if (sw === 'sw-1g')
-    return 'Le budget PoE suffit, mais ce switch n’a que des ports SFP à 1 Gbit/s : le NAS ne dépassera jamais ~940 Mbit/s utiles, quel que soit le câble. Il faut des ports SFP+ (10G).'
+    return 'Le budget PoE suffit, mais ce switch n’a que des ports SFP à 1 Gbit/s : le NAS ne dépassera jamais ~940 Mbit/s utiles, quel que soit le câble. Il faut un port 10G (SFP+ ou 10GBASE-T).'
   if (sw === 'sw-mg-65')
     return 'Le switch réserve la puissance de la classe annoncée par chaque appareil : 2 × 30 W pour les AP, puis il ne reste que 5 W, pas assez pour une caméra à 15,4 W. Il faut un budget d’au moins 121,6 W.'
   if (media === 'dac')
@@ -150,7 +150,7 @@ export const cablesRack: SandboxScenario = {
   title: 'Construis-le : câbler la baie du homelab',
   situation: [
     'Ta baie contient un serveur **Proxmox**, déjà relié par un DAC de 1 m. Il faut un switch pour relier le reste : un **NAS** à **70 m** (au bureau), **deux points d’accès** Wi-Fi 6 en PoE+ et **quatre caméras** en PoE.',
-    'Dans cet exemple, le switch réserve la puissance de la classe annoncée : **30 W** par AP (classe 4) et **15,4 W** par caméra (classe 3). Les ports 10G du switch et la carte du NAS acceptent un module SFP+ optique, un DAC ou un câble RJ45.',
+    'Dans cet exemple, le switch réserve la puissance de la classe annoncée : **30 W** par AP (classe 4) et **15,4 W** par caméra (classe 3). Les switchs 2,5G et la carte du NAS ont chacun une cage **SFP+** (fibre ou DAC) et un vrai port **10GBASE-T** en RJ45 : pas besoin de module SFP+ RJ45, qui dépasse rarement 30 m.',
     'Pose un switch et choisis le câble du NAS.',
   ],
   goal: 'Sauvegardes vers le NAS à 9 Gbit/s au moins, tous les appareils PoE alimentés, câble dans sa portée.',
@@ -164,8 +164,8 @@ export const cablesRack: SandboxScenario = {
   slots: [{ id: 'sw', at: [0, 0], accepts: ['sw-1g', 'sw-mg-65', 'sw-mg-150'] }],
   pieces: [
     { id: 'sw-1g', name: 'Switch 1G · 130 W', icon: Network, color: 'sky', shape: 'block', count: 1, title: 'Switch 1G', subtitle: '130 W · SFP 1G' },
-    { id: 'sw-mg-65', name: 'Switch 2,5G · 65 W', icon: Network, color: 'sky', shape: 'block', count: 1, title: 'Switch 2,5G', subtitle: '65 W · SFP+' },
-    { id: 'sw-mg-150', name: 'Switch 2,5G · 150 W', icon: Network, color: 'sky', shape: 'block', count: 1, title: 'Switch 2,5G', subtitle: '150 W · SFP+' },
+    { id: 'sw-mg-65', name: 'Switch 2,5G · 65 W', icon: Network, color: 'sky', shape: 'block', count: 1, title: 'Switch 2,5G', subtitle: '65 W · 10G' },
+    { id: 'sw-mg-150', name: 'Switch 2,5G · 150 W', icon: Network, color: 'sky', shape: 'block', count: 1, title: 'Switch 2,5G', subtitle: '150 W · 10G' },
   ],
   settings: [
     {

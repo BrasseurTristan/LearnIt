@@ -16,13 +16,13 @@ export const mdns: Lesson = {
   level: 'Intermédiaire',
   scene: {
     nodes: [
-      { id: 'phone', shape: 'block', at: [-8, 5], icon: Smartphone, title: 'Téléphone', subtitle: '192.168.10.23', size: 0.8, height: 0.8 },
+      { id: 'phone', shape: 'block', at: [-8, 5], icon: Smartphone, title: 'Téléphone', subtitle: '192.168.30.23', size: 0.8, height: 0.8 },
       { id: 'pc', shape: 'laptop', at: [-8, -1] },
-      { id: 'swm', shape: 'block', at: [-4, 2], color: 'sky', icon: Network, title: 'Switch', subtitle: 'VLAN 10', size: 0.9, height: 0.7 },
+      { id: 'swm', shape: 'block', at: [-4, 2], color: 'sky', icon: Network, title: 'Switch', subtitle: 'VLAN 30', size: 0.9, height: 0.7 },
       { id: 'gw', shape: 'block', at: [0, 2], color: 'amber', icon: Router, title: 'Routeur', subtitle: 'pare-feu', height: 1.2 },
-      { id: 'swi', shape: 'block', at: [4, 2], color: 'sky', icon: Network, title: 'Switch', subtitle: 'VLAN 30', size: 0.9, height: 0.7 },
-      { id: 'tv', shape: 'block', at: [8, 5], icon: Tv, title: 'TV', subtitle: '192.168.30.12', size: 0.9, height: 0.8 },
-      { id: 'printer', shape: 'block', at: [8, -1], icon: Printer, title: 'Imprimante', subtitle: '192.168.30.40', size: 0.9, height: 0.8 },
+      { id: 'swi', shape: 'block', at: [4, 2], color: 'sky', icon: Network, title: 'Switch', subtitle: 'VLAN 40', size: 0.9, height: 0.7 },
+      { id: 'tv', shape: 'block', at: [8, 5], icon: Tv, title: 'TV', subtitle: '192.168.40.12', size: 0.9, height: 0.8 },
+      { id: 'printer', shape: 'block', at: [8, -1], icon: Printer, title: 'Imprimante', subtitle: '192.168.40.40', size: 0.9, height: 0.8 },
     ],
     edges: [
       { id: 'e-phone-swm', from: 'phone', to: 'swm' },
@@ -33,8 +33,8 @@ export const mdns: Lesson = {
       { id: 'e-swi-pr', from: 'swi', to: 'printer' },
     ],
     labels: [
-      { id: 'l-main', at: [-7, 8.5], text: 'VLAN 10 · principal · 192.168.10.0/24', tone: 'note' },
-      { id: 'l-iot', at: [7, 8.5], text: 'VLAN 30 · IoT · 192.168.30.0/24', tone: 'note' },
+      { id: 'l-main', at: [-7, 8.5], text: 'VLAN 30 · Maison · 192.168.30.0/24', tone: 'note' },
+      { id: 'l-iot', at: [7, 8.5], text: 'VLAN 40 · IoT · 192.168.40.0/24', tone: 'note' },
     ],
   },
   objectives: [
@@ -119,8 +119,8 @@ export const mdns: Lesson = {
       title: 'Pourquoi tout disparaît entre VLAN',
       badge: 'PROBLÈME',
       body: [
-        'Tu as rangé la TV et l’imprimante dans un VLAN IoT, et elles ont disparu du téléphone. Normal : `224.0.0.251` fait partie de `224.0.0.0/24`, des adresses **link-local** (limitées au lien) qu’aucun routeur ne transmet. La question reste dans le VLAN 10.',
-        'C’est voulu : la découverte doit rester locale. Mais séparer le réseau en VLAN, c’est justement créer plusieurs liens. Le routeur entend la question sur son interface du VLAN 10… et s’arrête là.',
+        'Tu as rangé la TV et l’imprimante dans un VLAN IoT, et elles ont disparu du téléphone. Normal : `224.0.0.251` fait partie de `224.0.0.0/24`, des adresses **link-local** (limitées au lien) qu’aucun routeur ne transmet. La question reste dans le VLAN 30.',
+        'C’est voulu : la découverte doit rester locale. Mais séparer le réseau en VLAN, c’est justement créer plusieurs liens. Le routeur entend la question sur son interface du VLAN 30… et s’arrête là.',
         'SSDP a le même problème : en pratique, `239.255.255.250` ne traverse pas non plus le routeur.',
       ],
       show: all,
@@ -139,9 +139,9 @@ export const mdns: Lesson = {
       title: 'Le relais mDNS',
       badge: 'CONCEPT',
       body: [
-        'La solution : un **mDNS reflector** (réflecteur mDNS) sur le routeur. Il écoute le multicast sur ses interfaces des VLAN 10 et 30, et **recopie** chaque question et chaque réponse de l’un vers l’autre. Le téléphone découvre la TV comme si elle était à côté.',
-        'Sous Linux, c’est `avahi-daemon` : `enable-reflector=yes` dans la section `[reflector]`, et `allow-interfaces=vlan10,vlan30` pour ne relayer qu’entre ces deux réseaux. OPNsense propose le plugin `os-mdns-repeater`, pfSense le paquet Avahi, et la plupart des routeurs grand public avancés une case « mDNS ».',
-        'Le relais ne fait passer que la **découverte**. Les réponses contiennent l’adresse réelle de la TV, `192.168.30.12` : la suite se fait en unicast, à travers le routeur, comme n’importe quel trafic entre VLAN.',
+        'La solution : un **mDNS reflector** (réflecteur mDNS) sur le routeur. Il écoute le multicast sur ses interfaces des VLAN 30 et 40, et **recopie** chaque question et chaque réponse de l’un vers l’autre. Le téléphone découvre la TV comme si elle était à côté.',
+        'Sous Linux, c’est `avahi-daemon` : `enable-reflector=yes` dans la section `[reflector]`, et `allow-interfaces=vlan30,vlan40` dans la section `[server]` pour ne relayer qu’entre ces deux réseaux. OPNsense propose le plugin `os-mdns-repeater`, pfSense le paquet Avahi, et la plupart des routeurs grand public avancés une case « mDNS ».',
+        'Le relais ne fait passer que la **découverte**. Les réponses contiennent l’adresse réelle de la TV, `192.168.40.12` : la suite se fait en unicast, à travers le routeur, comme n’importe quel trafic entre VLAN.',
       ],
       show: all,
       loop: 5,
@@ -149,19 +149,19 @@ export const mdns: Lesson = {
         { path: ['phone', 'swm', 'gw', 'swi', 'tv'], kind: 'req', delay: 0, dur: 1.6 },
         { path: ['tv', 'swi', 'gw', 'swm', 'phone'], kind: 'res', delay: 1.8, dur: 1.6 },
       ],
-      states: { gw: { badge: 'recopie 10 ↔ 30', status: 'ok' }, phone: { badge: 'TV du salon trouvée', status: 'ok' } },
+      states: { gw: { badge: 'recopie 30 ↔ 40', status: 'ok' }, phone: { badge: 'TV du salon trouvée', status: 'ok' } },
     },
     {
       short: 'Pare-feu',
       title: 'Découvrir ne suffit pas : le pare-feu',
       badge: 'PROBLÈME',
       body: [
-        'La TV apparaît, mais la diffusion échoue : le téléphone ouvre maintenant une connexion vers `192.168.30.12`, et ton pare-feu refuse le trafic du VLAN principal vers l’IoT.',
-        'Ouvre le minimum : du VLAN principal vers la TV seulement, sur ses ports de diffusion (par exemple TCP 8008-8009 pour Chromecast, TCP 7000 pour AirPlay ; d’autres ports s’ajoutent selon l’appareil, les journaux du pare-feu te les montreront).',
-        'Dans l’autre sens, n’ouvre rien : un **stateful firewall** (pare-feu à états) laisse revenir les réponses des connexions établies depuis le principal. L’IoT ne peut toujours rien ouvrir vers tes machines. Certains protocoles ouvrent aussi des connexions de la TV vers le téléphone : n’autorise alors que celles-là, vers ce téléphone.',
+        'La TV apparaît, mais la diffusion échoue : le téléphone ouvre maintenant une connexion vers `192.168.40.12`, et ton pare-feu refuse le trafic du VLAN Maison vers l’IoT.',
+        'Ouvre le minimum : du VLAN Maison vers la TV seulement, sur ses ports de diffusion (par exemple TCP 8008-8009 pour Chromecast, TCP 7000 pour AirPlay ; d’autres ports s’ajoutent selon l’appareil, les journaux du pare-feu te les montreront).',
+        'Dans l’autre sens, n’ouvre rien : un **stateful firewall** (pare-feu à états) laisse revenir les réponses des connexions établies depuis le VLAN Maison. L’IoT ne peut toujours rien ouvrir vers tes machines. Certains protocoles ouvrent aussi des connexions de la TV vers le téléphone : n’autorise alors que celles-là, vers ce téléphone.',
       ],
       show: all,
-      labels: [{ id: 's-fw', node: 'gw', text: '10.0/24 → 30.12 tcp 8008-8009 ✓', tone: 'code', dy: -90 }],
+      labels: [{ id: 's-fw', node: 'gw', text: '30.0/24 → 40.12 tcp 8008-8009 ✓', tone: 'code', dy: -90 }],
       packets: [
         { path: ['phone', 'swm', 'gw', 'swi', 'tv'], kind: 'req', returnKind: 'res', delay: 0, dur: 1.8 },
         { path: ['tv', 'swi', 'gw', 'swm', 'phone'], kind: 'res', delay: 1.9, dur: 1.8 },
@@ -176,7 +176,7 @@ export const mdns: Lesson = {
       body: [
         'Le relais rend chaque VLAN visible des autres : la TV apprend le nom de ton PC, et un invité verrait ta TV. Ne l’active qu’entre les VLAN qui en ont besoin, jamais vers le réseau invités.',
         'Avahi 0.8 ajoute `reflect-filters`, qui ne recopie que certains types de services (par exemple `_googlecast._tcp.local`). Moins de bruit, moins de fuites.',
-        'Le relais mDNS ne s’occupe pas de SSDP. Si un appareil n’utilise que SSDP, il faut un autre relais (comme `udpbroadcastrelay`), ou accepter de le joindre par son adresse IP. Et parfois, la solution la plus simple est de laisser cet appareil dans le VLAN principal.',
+        'Le relais mDNS ne s’occupe pas de SSDP. Si un appareil n’utilise que SSDP, il faut un autre relais (comme `udpbroadcastrelay`), ou accepter de le joindre par son adresse IP. Et parfois, la solution la plus simple est de laisser cet appareil dans le VLAN Maison.',
       ],
       show: all,
       focus: ['gw'],
@@ -191,10 +191,10 @@ export const mdns: Lesson = {
       show: all,
       quiz: {
         question:
-          'Le relais mDNS est actif entre les VLAN 10 et 30. L’iPhone voit bien la TV dans la liste AirPlay, mais la diffusion échoue toujours. Le plus probable ?',
+          'Le relais mDNS est actif entre les VLAN 30 et 40. L’iPhone voit bien la TV dans la liste AirPlay, mais la diffusion échoue toujours. Le plus probable ?',
         choices: [
           'Le relais mDNS ne transmet pas la vidéo : il faut aussi relayer le port 7000',
-          'Le pare-feu refuse la connexion unicast du VLAN 10 vers la TV',
+          'Le pare-feu refuse la connexion unicast du VLAN 30 vers la TV',
           'Le TTL des enregistrements mDNS est trop court',
           'La TV doit être renommée en `.home.arpa`',
         ],
@@ -239,7 +239,7 @@ export const mdns: Lesson = {
           },
         ],
         check: [
-          'Étape 1 : des lignes comme `_airplay._tcp`, `_googlecast._tcp`, `_ipp._tcp` ou `_companion-link._tcp`, selon tes appareils.',
+          'Étape 1 : une ligne par type de service, comme `_airplay`, `_googlecast` ou `_ipp`, selon tes appareils. `dns-sd` peut couper le type en deux colonnes : `_airplay` d’un côté, `_tcp.local.` de l’autre.',
           'Étape 2 : avec `-L`, une ligne `can be reached at <machine>.local.:8009` (le port vient du `SRV`), suivie des paires `clé=valeur` du `TXT`, dont `fn=` pour le nom affiché d’un Chromecast.',
           'Étape 4 : une réponse depuis ta propre adresse, sans aucun serveur DNS impliqué.',
           'Étape 5 : des paquets vers `224.0.0.251.5353` contenant `PTR (QM)? _googlecast._tcp.local.`, et des `M-SEARCH` vers `239.255.255.250.1900`.',
@@ -286,8 +286,8 @@ export const mdns: Lesson = {
             heading: 'Pare-feu',
             items: [
               'Découvrir ≠ se connecter : la diffusion est de l’unicast.',
-              'Principal → TV : ports de diffusion seulement.',
-              'IoT → principal : rien, les réponses passent par le suivi d’états.',
+              'Maison → TV : ports de diffusion seulement.',
+              'IoT → Maison : rien, les réponses passent par le suivi d’états.',
             ],
           },
         ],
@@ -298,7 +298,7 @@ export const mdns: Lesson = {
           },
           {
             q: 'La TV apparaît mais la diffusion échoue : où regarder ?',
-            a: 'Dans le pare-feu entre VLAN : la diffusion est une connexion unicast du VLAN principal vers l’adresse de la TV, qu’il faut autoriser sur ses ports.',
+            a: 'Dans le pare-feu entre VLAN : la diffusion est une connexion unicast du VLAN Maison vers l’adresse de la TV, qu’il faut autoriser sur ses ports.',
           },
           {
             q: 'Pourquoi désactiver UPnP IGD sur le routeur ?',

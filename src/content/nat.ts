@@ -136,7 +136,7 @@ export const nat: Lesson = {
       title: 'La redirection de port',
       badge: 'CONCEPT',
       body: [
-        'On ajoute une règle fixe dans la box : une **port forwarding** (redirection de port), « ce qui arrive sur le port TCP 443 de l’IP publique va à `192.168.1.10:443` ». Le serveur doit alors garder **toujours la même** adresse privée : réservation DHCP, vue dans la leçon suivante.',
+        'On ajoute une règle fixe dans la box : une **port forwarding** (redirection de port), « ce qui arrive sur le port TCP 443 de l’IP publique va à `192.168.1.10:443` ». Le serveur doit alors garder **toujours la même** adresse privée : réservation DHCP, vue dans la leçon DHCP.',
         'Chaque port ouvert expose ce service à tout Internet, robots compris. Pour administrer ton homelab de l’extérieur, préfère un VPN (WireGuard) : un seul port ouvert, et tout le reste reste fermé.',
         'Désactive aussi l’**UPnP** (Universal Plug and Play, branchement universel) de la box : il permet à n’importe quel appareil de la maison d’ouvrir des ports tout seul. Dernier piège : depuis la maison, viser ta propre IP publique ne marche que si la box sait faire du **hairpin NAT** (NAT en épingle à cheveux).',
       ],
@@ -171,16 +171,38 @@ export const nat: Lesson = {
       ],
     },
     {
+      short: 'IPv4 partagée',
+      title: 'Une IP publique, mais pas tous ses ports',
+      badge: 'PROBLÈME',
+      body: [
+        'Autre façon d’économiser les adresses : donner la **même** IPv4 publique à plusieurs abonnés, chacun avec sa plage de ports. En France, Free le fait sur une partie de ses lignes fibre.',
+        'Ta box affiche alors une vraie adresse publique, identique à celle que voit Internet. Mais si le port 443 n’est pas dans ta plage, ta redirection ne recevra jamais rien.',
+        'Regarde la plage de ports dans la page d’état Internet de ta box. Chez Free, l’espace abonné permet de demander une IPv4 « full-stack », avec tous les ports ; l’adresse change alors.',
+      ],
+      show: all,
+      focus: ['box', 'isp'],
+      states: {
+        isp: { badge: '443 : pas ta plage', status: 'warn' },
+        box: { badge: 'ports 16384 à 32767' },
+      },
+      labels: [{ id: 'h-sh', node: 'isp', text: 'dst 203.0.113.45:443', tone: 'code', dy: -80 }],
+      packets: [{ path: ['ext', 'isp', 'box', 'sw', 'srv'], kind: 'err', delay: 0, dur: 3, stopAt: 0.25 }],
+      metrics: [
+        { label: 'Ports d’une adresse', value: 65536 },
+        { label: 'Ports pour toi, dans cet exemple', value: 16384, highlight: true, tone: 'warn' },
+      ],
+    },
+    {
       short: 'Plage',
       title: 'Choisir la plage privée du homelab',
       badge: 'ASTUCE',
       body: [
         'Évite `192.168.0.0/24` et `192.168.1.0/24` : ce sont celles de presque toutes les box, hôtels et réseaux d’amis. Le jour où tu te connectes en VPN depuis un réseau qui a la même plage, ton PC ne saura plus si `192.168.1.10` est ici ou à la maison.',
         'Évite aussi `172.17.0.0/16` : Docker l’utilise par défaut pour ses conteneurs, et pioche ensuite dans le reste de `172.16.0.0/12` (puis dans `192.168.0.0/16`) pour chaque réseau que tu crées.',
-        'Un choix sûr : un bloc peu courant de `10.0.0.0/8`, par exemple `10.42.0.0/16`, découpé ensuite en `/24` par usage.',
+        'Un bon choix : un bloc peu courant de `10.0.0.0/8`, par exemple `10.77.0.0/16`, découpé ensuite en `/24` par usage. Évite `10.42.0.0/16` et `10.43.0.0/16`, pris par défaut par k3s, un Kubernetes léger.',
       ],
       show: all,
-      states: { pc: { badge: '10.42.20.20' }, box: { badge: 'LAN 10.42.20.1' } },
+      states: { pc: { badge: '10.77.30.20' }, box: { badge: 'LAN 10.77.30.1' } },
     },
     {
       short: 'Quiz 1',
@@ -191,10 +213,10 @@ export const nat: Lesson = {
       quiz: {
         question: 'Tu as redirigé le port TCP 443 vers ton serveur, mais il reste injoignable depuis la 4G. La page de ta box indique l’adresse WAN `100.72.18.5`. Pourquoi ?',
         choices: [
-          'Le serveur n’a pas de passerelle par défaut',
-          'Ta box est derrière un CGNAT : les connexions entrantes s’arrêtent chez l’opérateur',
-          'Le port 443 est réservé aux sites web officiels',
-          'Il faut aussi rediriger le port 80',
+          'Le serveur n’a pas de passerelle par défaut : il reçoit, mais ne peut pas répondre',
+          'Ta box est derrière un CGNAT, chez l’opérateur',
+          'Le port 443 est réservé aux sites web qui ont un nom de domaine',
+          'Il faut aussi rediriger le port 80, sinon le 443 reste fermé',
         ],
         answer: 1,
         explanation:
@@ -210,9 +232,9 @@ export const nat: Lesson = {
       quiz: {
         question: 'Le PC et le téléphone ouvrent chacun une connexion vers le même site, tous deux depuis le port source 51000. Comment la box distingue-t-elle les réponses ?',
         choices: [
-          'Elle ne peut pas : l’une des connexions échoue',
-          'Elle envoie chaque réponse aux deux appareils',
-          'Elle donne un port public différent à chaque connexion et le note dans sa table de traduction',
+          'Elle ne peut pas : la seconde connexion échoue tant que la première est ouverte',
+          'Elle envoie chaque réponse aux deux appareils, et le mauvais la jette',
+          'Elle donne à chaque connexion un port public différent, noté dans sa table',
           'Le site web voit les deux adresses privées et répond à la bonne',
         ],
         answer: 2,
@@ -231,14 +253,14 @@ export const nat: Lesson = {
         minutes: 15,
         steps: [
           { text: 'Ton adresse privée, sur macOS puis sur Linux :', code: 'ipconfig getifaddr en0\nip -br -4 addr' },
-          { text: 'L’adresse sous laquelle Internet te voit :', code: 'curl -4 https://ifconfig.me' },
-          { text: 'Ouvre la page d’administration de ta box et relève son adresse IPv4 côté Internet (WAN).' },
+          { text: 'Coupe ton VPN si tu en as un, puis demande l’adresse sous laquelle Internet te voit :', code: 'curl -4 https://ifconfig.me' },
+          { text: 'Ouvre la page d’administration de ta box et relève son adresse IPv4 côté Internet (WAN), et la plage de ports si elle en affiche une.' },
           { text: 'Regarde les premiers routeurs traversés :', code: 'traceroute -n -m 4 1.1.1.1' },
         ],
         check: [
           'Ton adresse locale est privée (`192.168.`, `10.` ou `172.16-31.`), celle renvoyée par `curl` ne l’est pas : la box fait bien du NAT.',
-          'Si l’adresse WAN de la box est **identique** à celle de `curl`, tu as une IPv4 publique à toi : la redirection de port fonctionnera.',
-          'Si l’adresse WAN est dans `100.64.0.0/10` (de `100.64.` à `100.127.`), ou différente de celle de `curl`, tu es derrière un **CGNAT**.',
+          'Si l’adresse WAN de la box est **identique** à celle de `curl`, aucun autre NAT ne te sépare d’Internet : la redirection de port peut fonctionner, à condition que ta box n’affiche pas une plage de ports limitée (IPv4 partagée).',
+          'Si l’adresse WAN est dans `100.64.0.0/10` (de `100.64.` à `100.127.`), tu es derrière un **CGNAT**. Si elle est privée (`192.168.`, `10.`…), il y a un double NAT : un autre routeur chez toi, ou ton opérateur.',
           'Dans `traceroute`, le premier saut est ta box (`192.168.1.1` ou équivalent). Une adresse en `100.64-127.x.x` au second saut est un indice de CGNAT, pas une preuve.',
         ],
         more: [
@@ -260,7 +282,7 @@ export const nat: Lesson = {
             items: [
               'Privées (RFC 1918) : `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`.',
               'CGNAT (RFC 6598) : `100.64.0.0/10`, de `100.64.` à `100.127.`.',
-              'Une seule adresse **publique** par box, sauf CGNAT où même elle est partagée.',
+              'Une adresse **publique** par box, sauf CGNAT ou IPv4 partagée (une plage de ports par abonné).',
             ],
           },
           {
@@ -283,6 +305,7 @@ export const nat: Lesson = {
             heading: 'Pièges',
             items: [
               'Prendre le NAT pour un pare-feu.',
+              'Rediriger un port hors de sa plage, avec une IPv4 partagée entre abonnés.',
               'Laisser l’UPnP ouvrir des ports à ta place.',
               'Choisir `192.168.1.0/24` pour le homelab, puis se connecter en VPN depuis un réseau qui a la même.',
               'Rediriger vers un serveur dont l’adresse change à chaque démarrage.',
@@ -296,7 +319,7 @@ export const nat: Lesson = {
           },
           {
             q: 'Comment savoir si on est derrière un CGNAT ?',
-            a: 'On compare l’adresse WAN affichée par la box avec celle que voit Internet (par exemple avec curl ifconfig.me). Si elles diffèrent, ou si l’adresse WAN est dans 100.64.0.0/10, l’opérateur fait un second NAT.',
+            a: 'On compare l’adresse WAN affichée par la box avec celle que voit Internet (par exemple avec curl ifconfig.me). Une adresse WAN dans 100.64.0.0/10 signe un CGNAT. Si les deux diffèrent sans cela, écarte d’abord un VPN actif ou un second routeur chez toi.',
           },
         ],
       },

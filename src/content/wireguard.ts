@@ -60,7 +60,7 @@ export const wireguard: Lesson = {
       body: [
         'WireGuard prend le paquet que le téléphone veut envoyer au NAS (`10.8.0.2 → 192.168.10.50`), le chiffre, et le glisse dans un paquet **UDP** ordinaire adressé à ta box, par convention sur le port **51820**. C’est l’encapsulation : un paquet dans un autre.',
         'Le serveur WireGuard déballe le paquet et le remet sur le LAN. Le prix : un surcoût de 60 octets par paquet en IPv4 (80 en IPv6), d’où une MTU de 1420 octets par défaut sur l’interface `wg0`.',
-        'Autre qualité : WireGuard **ne répond jamais** à un paquet qui n’est pas signé par une clé connue. Pour un scanner, le port 51820 a l’air fermé.',
+        'Autre qualité : WireGuard **ne répond jamais** à un paquet qui n’est pas authentifié par une clé connue. Pour un scanner, le port 51820 reste muet : rien ne prouve qu’un service y écoute.',
       ],
       show: path,
       labels: [
@@ -176,7 +176,7 @@ export const wireguard: Lesson = {
       quiz: {
         question:
           'Sur le téléphone, tu veux joindre le NAS `192.168.10.50` par le tunnel, mais que la navigation web sorte directement par la 4G. Que mets-tu dans AllowedIPs du pair « maison » ?',
-        choices: ['0.0.0.0/0', '10.8.0.0/24, 192.168.10.0/24', '10.8.0.1/32', '192.168.10.50/32, 0.0.0.0/0'],
+        choices: ['0.0.0.0/0', '10.8.0.0/24, 192.168.10.0/24', '10.8.0.1/32', '10.8.0.0/24, 192.168.10.50/32, 0.0.0.0/0'],
         answer: 1,
         explanation:
           'AllowedIPs sert de table de routage pour le tunnel : seules les destinations listées y entrent. `10.8.0.0/24, 192.168.10.0/24` couvre le VPN et le LAN de la maison, le reste sort normalement. `0.0.0.0/0` envoie tout par la maison ; `10.8.0.1/32` ne permet de joindre que le serveur WireGuard.',
@@ -196,24 +196,24 @@ export const wireguard: Lesson = {
       body: [],
       practice: {
         goal: 'Relier ton téléphone à ton homelab avec WireGuard, en split tunnel, et lire l’état du tunnel avec `wg show`.',
-        needs: ['une VM ou un conteneur LXC Debian sur le LAN', 'wireguard-tools et qrencode', 'l’application WireGuard sur le téléphone', 'l’accès aux redirections de ta box'],
+        needs: ['une VM Debian sur le LAN', 'wireguard-tools et nftables', 'l’application WireGuard sur le téléphone', 'l’accès aux redirections de ta box'],
         minutes: 30,
         steps: [
-          { text: 'Sur la VM, installe les outils (sur macOS : `brew install wireguard-tools qrencode`) :', code: 'sudo apt install wireguard-tools qrencode' },
-          { text: 'Crée les deux paires de clés, lisibles par toi seul :', code: 'umask 077\nwg genkey | tee server.key | wg pubkey > server.pub\nwg genkey | tee phone.key | wg pubkey > phone.pub' },
+          { text: 'Sur la VM, installe les outils :', code: 'sudo apt install wireguard-tools nftables' },
+          { text: 'Crée la paire de clés du serveur, lisible par toi seul :', code: 'umask 077\nwg genkey | tee server.key | wg pubkey > server.pub\ncat server.pub' },
+          { text: 'Dans l’application du téléphone, crée un tunnel **à partir de zéro** et génère sa paire de clés. Envoie-toi seulement sa clé **publique** : la clé privée ne quitte pas le téléphone.' },
           {
-            text: 'Écris `/etc/wireguard/wg0.conf` sur la VM, en collant le contenu des fichiers de clés :',
-            code: '[Interface]\nAddress = 10.8.0.1/24\nListenPort = 51820\nPrivateKey = <contenu de server.key>\n\n[Peer]\nPublicKey = <contenu de phone.pub>\nAllowedIPs = 10.8.0.2/32',
+            text: 'Écris `/etc/wireguard/wg0.conf` sur la VM. Les lignes `PostUp` masquent les adresses du VPN derrière celle de la VM à chaque démarrage du tunnel (remplace `eth0` par ton interface, voir `ip -br link`) :',
+            code: '[Interface]\nAddress = 10.8.0.1/24\nListenPort = 51820\nPrivateKey = <contenu de server.key>\nPostUp = nft add table ip wgnat\nPostUp = nft add chain ip wgnat post "{ type nat hook postrouting priority 100 ; }"\nPostUp = nft add rule ip wgnat post ip saddr 10.8.0.0/24 oifname eth0 masquerade\nPostDown = nft delete table ip wgnat\n\n[Peer]\nPublicKey = <clé publique du téléphone>\nAllowedIPs = 10.8.0.2/32',
           },
           {
-            text: 'Autorise le transit, et masque les adresses du VPN derrière celle de la VM (remplace `eth0` par ton interface, voir `ip -br link`) :',
-            code: 'sudo sysctl -w net.ipv4.ip_forward=1\nsudo nft add table ip wgnat\nsudo nft add chain ip wgnat post \'{ type nat hook postrouting priority 100 ; }\'\nsudo nft add rule ip wgnat post ip saddr 10.8.0.0/24 oifname "eth0" masquerade',
+            text: 'Autorise le transit des paquets, de façon permanente :',
+            code: 'echo "net.ipv4.ip_forward=1" | sudo tee /etc/sysctl.d/99-wireguard.conf\nsudo sysctl --system',
           },
           {
-            text: 'Écris `phone.conf` (remplace le nom par ton DDNS ou ton IP publique), puis affiche-le en QR code à scanner dans l’application :',
-            code: '[Interface]\nAddress = 10.8.0.2/32\nPrivateKey = <contenu de phone.key>\n\n[Peer]\nPublicKey = <contenu de server.pub>\nEndpoint = maison.example.net:51820\nAllowedIPs = 10.8.0.0/24, 192.168.10.0/24\nPersistentKeepalive = 25',
+            text: 'Dans l’application, complète le tunnel avec ces valeurs (remplace le nom par ton DDNS ou ton IP publique) :',
+            code: '[Interface]\nAddress = 10.8.0.2/32\n\n[Peer]\nPublicKey = <contenu de server.pub>\nEndpoint = maison.example.net:51820\nAllowedIPs = 10.8.0.0/24, 192.168.10.0/24\nPersistentKeepalive = 25',
           },
-          { text: 'Génère le QR code, puis efface la clé du téléphone du serveur :', code: 'qrencode -t ansiutf8 < phone.conf\nrm phone.key phone.conf' },
           { text: 'Sur la box, redirige **UDP** 51820 vers la VM. Démarre le tunnel :', code: 'sudo wg-quick up wg0' },
           { text: 'Téléphone en 4G (Wi-Fi coupé), active le tunnel, ouvre l’interface du NAS, puis sur la VM :', code: 'sudo wg show' },
         ],
@@ -221,11 +221,11 @@ export const wireguard: Lesson = {
           '`wg show` affiche le pair avec une ligne **latest handshake** de quelques secondes et un compteur **transfer** qui augmente.',
           'Le NAS s’ouvre sur le téléphone à son adresse `192.168.10.x`.',
           'Sur le téléphone, `ifconfig.me` affiche l’adresse de l’opérateur 4G, pas celle de ta maison : c’est bien un split tunnel.',
-          'Sans activité, `latest handshake` vieillit mais le tunnel répond toujours : le keepalive de 25 s le garde ouvert.',
+          'Sans activité, `latest handshake` reste sous 3 minutes environ : le keepalive de 25 s suffit à renouveler les clés et à garder le tunnel ouvert.',
         ],
         more: [
-          'Passe AllowedIPs à `0.0.0.0/0` sur le téléphone : quelle adresse affiche maintenant `ifconfig.me` ?',
-          'Rends le tunnel permanent avec `sudo systemctl enable --now wg-quick@wg0`, et le `ip_forward` dans `/etc/sysctl.d/`.',
+          'Passe AllowedIPs à `0.0.0.0/0, ::/0` sur le téléphone : quelle adresse affiche maintenant `ifconfig.me` ?',
+          'Rends le tunnel permanent avec `sudo wg-quick down wg0`, puis `sudo systemctl enable --now wg-quick@wg0`. Redémarre la VM : le NAS répond-il encore ?',
         ],
       },
     },
@@ -266,6 +266,7 @@ export const wireguard: Lesson = {
             items: [
               'IP publique qui change : Endpoint en **DDNS**.',
               'Derrière un NAT : `PersistentKeepalive = 25`.',
+              'Une règle de masquerade tapée à la main : perdue au redémarrage. La mettre en `PostUp`.',
               'Oublier `ip_forward` ou la route de retour : le tunnel monte, mais le LAN ne répond pas.',
               'Box en CGNAT : passer par un VPN maillé ou un VPS.',
             ],

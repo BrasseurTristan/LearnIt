@@ -46,7 +46,7 @@ export const cables: Lesson = {
       body: [
         'Ouvre un câble réseau : huit fils de cuivre, groupés en quatre **twisted pairs** (paires torsadées), serties dans une prise **RJ45**. La torsade annule une bonne partie des parasites, y compris la diaphonie : le signal d’une paire qui déborde sur sa voisine.',
         'En Fast Ethernet (100 Mbit/s), seules **deux paires** servent : une pour émettre, une pour recevoir. En Gigabit (1000BASE-T), les **quatre paires** transportent des données, dans les deux sens à la fois.',
-        'Retiens ce détail : un câble abîmé sur une seule paire fonctionne encore… mais à 100 Mbit/s.',
+        'Retiens ce détail : un câble abîmé sur une paire que seul le Gigabit utilise fonctionne souvent encore… mais à 100 Mbit/s.',
       ],
       show: core,
       packets: [
@@ -147,8 +147,8 @@ export const cables: Lesson = {
       badge: 'PROBLÈME',
       body: [
         'Tu copies un gros fichier vers le NAS et la vitesse bloque à **11 Mo/s**. Ce chiffre trahit un lien négocié à **100 Mbit/s** : 100 ÷ 8 = 12,5 Mo/s, moins les en-têtes.',
-        'Cause classique : une paire coupée ou mal sertie. Le Gigabit a besoin des quatre paires ; les cartes se rabattent alors sur 100 Mbit/s, qui n’en utilise que deux. Le lien « marche », personne ne remarque rien… sauf le débit.',
-        'Vérifie la vitesse négociée (étape Pratique), puis change le cordon ou refais la prise. Un câble plat ou très vieux (Cat5, pas Cat5e) donne le même symptôme.',
+        'Cause classique : une paire coupée ou mal sertie. Le Gigabit a besoin des quatre paires ; la plupart des cartes se rabattent alors sur 100 Mbit/s, qui n’en utilise que deux (si l’une de ces deux-là est coupée, il n’y a plus de lien du tout).',
+        'Vérifie la vitesse négociée (étape Pratique), puis change le cordon ou refais la prise. Un vieux switch limité à 100 Mbit/s donne le même symptôme.',
       ],
       show: core,
       focus: ['e-nas-sw'],
@@ -238,7 +238,7 @@ export const cables: Lesson = {
         choices: [
           'Un duplex mismatch : il faut forcer 1000 full des deux côtés',
           'Le cordon n’a que deux paires valides : le Gigabit en exige quatre',
-          'Le switch limite les serveurs à 100 Mbit/s',
+          'Le switch bride chaque port à 100 Mbit/s tant qu’on n’a pas forcé la vitesse',
           'Il faut du Cat6a pour faire du Gigabit',
         ],
         answer: 1,
@@ -296,7 +296,7 @@ export const cables: Lesson = {
               '**Cat5e** : 1 Gbit/s et 2,5 Gbit/s sur 100 m.',
               '**Cat6** : 5 Gbit/s sur 100 m, 10 Gbit/s jusqu’à 55 m.',
               '**Cat6a** : 10 Gbit/s sur 100 m (90 m fixes + 10 m de cordons).',
-              'Gigabit = 4 paires ; une paire en moins = 100 Mbit/s.',
+              'Gigabit = 4 paires ; une paire abîmée = souvent 100 Mbit/s, parfois plus de lien.',
             ],
           },
           {

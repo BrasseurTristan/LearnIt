@@ -39,7 +39,7 @@ export const dhcp: Lesson = {
     { text: 'Dérouler les quatre messages DORA', atStep: 2 },
     { text: 'Comprendre le bail et son renouvellement', atStep: 4 },
     { text: 'Choisir entre plage, réservation et IP fixe', atStep: 6 },
-    { text: 'Éviter les conflits et les serveurs DHCP en double', atStep: 8 },
+    { text: 'Éviter les conflits et les serveurs DHCP en double', atStep: 9 },
   ],
   steps: [
     {
@@ -142,7 +142,8 @@ export const dhcp: Lesson = {
       badge: 'CONCEPT',
       body: [
         'L’Offer et l’Ack transportent des options, chacune numérotée : 1 pour le masque, 3 pour la passerelle, 6 pour les serveurs DNS, 15 pour le nom de domaine local, 51 pour la durée du bail.',
-        'C’est par là que tout ton réseau apprend quel DNS utiliser. Le jour où tu installes un bloqueur de publicités comme Pi-hole ou AdGuard Home dans ton homelab, il suffit de changer l’option 6 pour que tous les appareils l’adoptent, au prochain renouvellement.',
+        'C’est par là que tout ton réseau apprend quel DNS utiliser. Le jour où tu installes un bloqueur de publicités comme Pi-hole ou AdGuard Home dans ton homelab, tu changes l’option 6 et les appareils l’adoptent au prochain renouvellement.',
+        'Deux réserves : certaines box ne laissent pas changer ce réglage, et un DNS annoncé en IPv6 contourne le bloqueur. La leçon sur le DNS local y revient.',
       ],
       show: withBox,
       focus: ['box'],
@@ -167,6 +168,19 @@ export const dhcp: Lesson = {
       focus: ['srv'],
       states: { srv: { badge: 'réservé : toujours .10', status: 'ok' }, phone: { badge: 'plage .100–.199' } },
       packets: [{ path: ['srv', 'sw', 'box', 'sw', 'srv'], kind: 'hs', returnKind: 'res', delay: 0, dur: 2 }],
+    },
+    {
+      short: 'Bien réserver',
+      title: 'Deux détails avant de réserver',
+      badge: 'ASTUCE',
+      body: [
+        '**Où ?** De préférence hors de la plage, comme les IP fixes : personne d’autre ne peut recevoir l’adresse. pfSense l’impose. Si ta box refuse une réservation hors plage, prends une adresse dans la plage : c’est elle qui tient la liste, elle ne la prêtera pas à un autre.',
+        '**Quelle MAC ?** Téléphones et Mac récents présentent une adresse privée, différente sur chaque Wi-Fi et parfois renouvelée. Avant de réserver, règle-la sur « Fixe » ou désactive-la pour ton réseau, puis relève la MAC que voit la box.',
+      ],
+      show: withBox,
+      focus: ['phone', 'box'],
+      states: { phone: { badge: 'MAC privée ?', status: 'warn' }, box: { badge: 'MAC → adresse' }, srv: { badge: 'réservé : .10', status: 'ok' } },
+      packets: [{ path: ['phone', 'sw', 'box', 'sw', 'phone'], kind: 'hs', returnKind: 'res', delay: 0, dur: 2 }],
     },
     {
       short: 'Conflit',
@@ -194,7 +208,7 @@ export const dhcp: Lesson = {
       title: 'Deux serveurs DHCP sur le même réseau',
       badge: 'PROBLÈME',
       body: [
-        'Tu branches un vieux routeur Wi-Fi sur un port de la box pour étendre le Wi-Fi. Son propre DHCP est resté actif : c’est un **rogue DHCP server** (serveur DHCP intrus). Au prochain Discover, deux serveurs répondent, et le client prend en général la **première** offre.',
+        'Pour étendre le Wi-Fi, tu relies un vieux routeur à la box par une de ses prises **LAN**. Son propre DHCP est resté actif : c’est un **rogue DHCP server** (serveur DHCP intrus). Au prochain Discover, deux serveurs répondent, et le client prend en général la **première** offre.',
         'Si c’est le routeur Wi-Fi, le PC reçoit `192.168.0.23` avec la passerelle `192.168.0.1` : il est coupé du reste de la maison, et ça ne touche qu’une partie des appareils, au hasard.',
         'Remède : désactive le DHCP du second appareil, ou passe-le en mode point d’accès (access point). Un switch manageable sait aussi bloquer les offres venues d’un port non autorisé : le **DHCP snooping** (surveillance DHCP). Même règle si tu actives le DHCP de Pi-hole : coupe celui de la box.',
       ],
@@ -219,8 +233,8 @@ export const dhcp: Lesson = {
         question: 'Après une coupure de courant, ton NAS revient avec l’adresse `192.168.1.142` au lieu de `.137`, et tes partages réseau ne marchent plus. Que fais-tu ?',
         choices: [
           'Tu fixes à la main `192.168.1.137` sur le NAS, sans toucher à la box',
-          'Tu crées une réservation DHCP qui associe l’adresse MAC du NAS à une adresse',
-          'Tu passes le bail à un an pour qu’il ne change plus',
+          'Tu crées une réservation DHCP pour la MAC du NAS',
+          'Tu passes la durée du bail à un an, pour que son adresse ne change plus',
           'Tu installes un second serveur DHCP dédié au NAS',
         ],
         answer: 1,
@@ -246,7 +260,7 @@ export const dhcp: Lesson = {
         minutes: 15,
         steps: [
           { text: 'Sur macOS, le dernier paquet DHCP reçu par l’interface `en0` :', code: 'ipconfig getpacket en0' },
-          { text: 'Sur Linux avec NetworkManager, les options reçues :', code: 'nmcli device show | grep DHCP4' },
+          { text: 'Sur un Linux avec NetworkManager, les options reçues (adapte `eth0`). Si `nmcli` n’existe pas, ce qui est courant sur un serveur, passe à la capture :', code: 'nmcli -f DHCP4 device show eth0' },
           { text: 'Lance une capture des ports DHCP (remplace `en0` par ton interface, par exemple `eth0` ou `wlan0`) :', code: 'sudo tcpdump -n -v -i en0 port 67 or port 68' },
           { text: 'Pendant la capture, débranche puis rebranche le câble, ou coupe puis rallume le Wi-Fi. Arrête ensuite avec Ctrl+C.' },
         ],
@@ -289,7 +303,7 @@ export const dhcp: Lesson = {
           {
             heading: 'Adresses stables',
             items: [
-              '**Réservation** : adresse MAC → adresse, gérée par le DHCP.',
+              '**Réservation** : adresse MAC → adresse, gérée par le DHCP, de préférence hors de la plage.',
               '**IP fixe** : réglée sur la machine, toujours hors de la plage.',
               'Options utiles : 3 passerelle, 6 DNS, 15 domaine, 51 durée du bail.',
             ],
@@ -299,6 +313,7 @@ export const dhcp: Lesson = {
             items: [
               'Une IP fixe dans la plage : conflit tôt ou tard.',
               'Deux serveurs DHCP : la première offre gagne, au hasard.',
+              'Réserver sur une MAC privée qui change : l’appareil perd son adresse.',
               'Un bail très long avec beaucoup de visiteurs : plage épuisée.',
               'Une adresse en `169.254.x.x` : aucun serveur DHCP n’a répondu.',
             ],

@@ -185,7 +185,7 @@ export const mesh: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Avec trois AP, régler chacun à la main devient vite pénible et source d’erreurs. Un **controller** (contrôleur) centralise : SSID, mots de passe, VLAN, canaux, puissance, 802.11k/v/r, mises à jour, statistiques par client.',
-        'Chez la plupart des marques grand public et pro, c’est un logiciel que tu peux héberger toi-même : un conteneur ou une VM dans ton homelab. Il pousse la configuration aux AP, mais le trafic des clients ne passe pas par lui.',
+        'Chez certaines marques (UniFi, Omada…), c’est un logiciel que tu peux héberger toi-même, dans un conteneur ou une VM ; beaucoup de kits mesh grand public passent, eux, par une appli. Il pousse la configuration aux AP, mais le trafic des clients ne passe pas par lui.',
         'Conséquence pratique : si le contrôleur s’arrête, le Wi-Fi continue de fonctionner ; tu perds seulement la gestion et les statistiques jusqu’à son retour.',
       ],
       show: all,
@@ -205,13 +205,13 @@ export const mesh: Lesson = {
       body: [
         'Un AP par zone de vie (un par étage, au moins), câblé et alimenté en PoE. Le mesh radio seulement là où le câble est impossible, et à un seul saut.',
         'Vise environ −67 dBm à la limite entre deux zones : les cellules se recouvrent un peu, assez pour que le client trouve l’AP suivant avant de perdre le premier.',
-        'Un canal différent par AP (leçon Wi-Fi), un même SSID, puissance moyenne ou basse, 802.11k et v activés, 802.11r après test. Et un seul SSID pour tout : multiplier les SSID multiplie aussi les annonces qui occupent l’air.',
+        'Un canal différent par AP câblé ; un AP en mesh radio garde le canal 5 GHz de son parent, sauf radio dédiée. Un même SSID, puissance moyenne ou basse, 802.11k et v activés, 802.11r après test. Un SSID par VLAN utile, pas plus : chacun ajoute des annonces qui occupent l’air.',
       ],
       show: all,
       states: {
-        ap1: { badge: 'ch 36 · moyenne', status: 'ok' },
-        ap2: { badge: 'ch 52 · moyenne', status: 'ok' },
-        ap3: { badge: 'ch 100 · un saut', status: 'warn' },
+        ap1: { badge: 'ch 52 · moyenne', status: 'ok' },
+        ap2: { badge: 'ch 36 · moyenne', status: 'ok' },
+        ap3: { badge: 'ch 36 · un saut', status: 'warn' },
       },
       packets: [
         { path: ['ph', 'ap1', 'sw', 'box'], kind: 'req', delay: 0, dur: 1.6 },
@@ -231,7 +231,7 @@ export const mesh: Lesson = {
         choices: [
           'Monter encore la puissance de l’AP de l’étage',
           'Baisser la puissance des AP et activer 802.11k et v',
-          'Donner un SSID différent à chaque AP',
+          'Donner un SSID différent à chaque AP, pour choisir toi-même le bon',
           'Mettre les deux AP sur le même canal',
         ],
         answer: 1,
@@ -262,7 +262,7 @@ export const mesh: Lesson = {
         ],
         more: [
           'Baisse la puissance d’un AP d’un cran dans ton contrôleur et refais la marche : le changement d’AP arrive-t-il plus tôt ?',
-          'Avec iperf3 (leçon précédente), compare le débit derrière un AP câblé et derrière un AP en mesh radio.',
+          'Avec iperf3 (leçon « Débit, latence, gigue : mesurer »), compare le débit derrière un AP câblé et derrière un AP en mesh radio.',
         ],
       },
     },
@@ -279,7 +279,7 @@ export const mesh: Lesson = {
             items: [
               'Un même **SSID**, même sécurité et même VLAN sur tous les AP.',
               'Un **BSSID** par radio : le client voit plusieurs AP pour un nom.',
-              'Un canal différent par AP, puissance moyenne ou basse.',
+              'Un canal différent par AP câblé, puissance moyenne ou basse.',
             ],
           },
           {

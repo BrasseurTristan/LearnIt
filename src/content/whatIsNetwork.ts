@@ -38,10 +38,10 @@ export const whatIsNetwork: Lesson = {
     ],
   },
   objectives: [
-    { text: 'Pourquoi un message voyage en paquets', atStep: 2 },
-    { text: 'Le rôle du switch et celui du routeur', atStep: 5 },
-    { text: 'La différence entre réseau local et Internet', atStep: 6 },
-    { text: 'Débit et latence, les deux mesures d’un lien', atStep: 7 },
+    { text: 'Pourquoi un message voyage en paquets', atStep: 1 },
+    { text: 'Le rôle du switch et celui du routeur', atStep: 4 },
+    { text: 'La différence entre réseau local et Internet', atStep: 5 },
+    { text: 'Débit et latence, les deux mesures d’un lien', atStep: 6 },
   ],
   steps: [
     {

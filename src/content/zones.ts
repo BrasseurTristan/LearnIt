@@ -11,15 +11,15 @@ export const zones: Lesson = {
   chapter: 'Sécurité',
   chapterIndex: 7,
   title: 'Segmentation par zones',
-  summary: 'LAN, serveurs, IoT, invités, DMZ, admin : découper le homelab pour qu’un appareil compromis ne mène pas à tout le reste.',
+  summary: 'Maison, serveurs, IoT, invités, DMZ, admin : découper le homelab pour qu’un appareil compromis ne mène pas à tout le reste.',
   minutes: 14,
   level: 'Intermédiaire',
   scene: {
     nodes: [
       { id: 'lan', shape: 'laptop', at: [-6, 6] },
-      { id: 'admin', shape: 'block', at: [-6, 1], icon: Laptop, title: 'Poste admin', subtitle: 'VLAN 99', size: 0.9, height: 0.8 },
-      { id: 'guest', shape: 'block', at: [-6, -4], icon: Smartphone, title: 'Invités', subtitle: 'VLAN 40', size: 0.8, height: 0.8 },
-      { id: 'cam', shape: 'block', at: [6, 6], icon: Camera, title: 'Caméra', subtitle: 'IoT · VLAN 30', size: 0.8, height: 0.8 },
+      { id: 'admin', shape: 'block', at: [-6, 1], icon: Laptop, title: 'Poste admin', subtitle: 'VLAN 10', size: 0.9, height: 0.8 },
+      { id: 'guest', shape: 'block', at: [-6, -4], icon: Smartphone, title: 'Invités', subtitle: 'VLAN 50', size: 0.8, height: 0.8 },
+      { id: 'cam', shape: 'block', at: [6, 6], icon: Camera, title: 'Caméra', subtitle: 'IoT · VLAN 40', size: 0.8, height: 0.8 },
       { id: 'core', shape: 'block', at: [0, 1], color: 'rose', icon: Shield, title: 'Routeur\npare-feu', height: 1.2 },
       { id: 'nas', shape: 'cylinder', at: [6, 1], color: 'lilac', icon: HardDrive, title: 'NAS', subtitle: 'Serveurs · VLAN 20' },
       { id: 'net', shape: 'block', at: [6, -4], color: 'stone', icon: Globe, title: 'Internet', size: 1, height: 1.2 },
@@ -32,7 +32,7 @@ export const zones: Lesson = {
       { id: 'e-guest-core', from: 'guest', to: 'core', via: [[0, -4]] },
       { id: 'e-net-core', from: 'net', to: 'core', via: [[0, -4]], style: 'dashed' },
     ],
-    labels: [{ id: 'l-lan', node: 'lan', text: 'LAN · VLAN 10', dy: 88 }],
+    labels: [{ id: 'l-lan', node: 'lan', text: 'Maison · VLAN 30', dy: 88 }],
   },
   objectives: [
     { text: 'Pourquoi un réseau à plat est dangereux', atStep: 0 },
@@ -64,7 +64,7 @@ export const zones: Lesson = {
       badge: 'CONCEPT',
       body: [
         'On range les appareils par **trust zone** (zone de confiance) : ceux qui ont le même niveau de risque et les mêmes besoins vont ensemble.',
-        'Un découpage classique de homelab : le **LAN** pour tes PC et téléphones ; les **Serveurs** pour le NAS, Proxmox et Jellyfin ; l’**IoT** pour les caméras, prises et TV, rarement mises à jour ; les **Invités**, qui n’ont droit qu’à Internet ; l’**Admin**, le poste qui gère tout.',
+        'Un découpage classique de homelab : la **Maison** pour tes PC et téléphones ; les **Serveurs** pour le NAS, Proxmox et Jellyfin ; l’**IoT** pour les caméras, prises et TV, rarement mises à jour ; les **Invités**, qui n’ont droit qu’à Internet ; l’**Admin**, le poste qui gère tout.',
         'Si tu publies des services, ajoute une **DMZ** (zone démilitarisée) pour ce qui est exposé à Internet.',
         'C’est de la **segmentation** (découpage du réseau) : le but n’est pas d’empêcher toute attaque, mais d’en limiter la portée.',
       ],
@@ -76,13 +76,13 @@ export const zones: Lesson = {
       title: 'Une zone = un VLAN et un sous-réseau',
       badge: 'CONCEPT',
       body: [
-        'Concrètement, chaque zone est un **VLAN** (réseau local virtuel) sur le switch manageable, avec son propre sous-réseau : dans cet exemple, `192.168.10.0/24` pour le LAN, `.20.0/24` pour les serveurs, `.30.0/24` pour l’IoT, `.40.0/24` pour les invités, `.99.0/24` pour l’admin.',
+        'Concrètement, chaque zone est un **VLAN** (réseau local virtuel) sur le switch manageable, avec son propre sous-réseau : dans cet exemple, `192.168.10.0/24` pour l’admin, `.20.0/24` pour les serveurs, `.30.0/24` pour la maison, `.40.0/24` pour l’IoT, `.50.0/24` pour les invités.',
         'Deux zones ne peuvent plus se parler directement : tout passe par le routeur, qui fait de l’**inter-VLAN routing** (routage entre VLAN). C’est là, et seulement là, que le pare-feu peut filtrer, dans sa chaîne `forward`.',
       ],
       show: all,
       focus: ['core'],
       packets: [{ path: ['lan', 'core', 'nas', 'core', 'lan'], kind: 'req', returnKind: 'res', delay: 0, dur: 2.6 }],
-      labels: [{ id: 'l-route', node: 'core', text: '192.168.10.20 → 192.168.20.50', tone: 'code', dy: 90 }],
+      labels: [{ id: 'l-route', node: 'core', text: '192.168.30.20 → 192.168.20.50', tone: 'code', dy: 90 }],
       states: { core: { badge: '5 VLAN', status: 'ok' } },
     },
     {
@@ -91,7 +91,7 @@ export const zones: Lesson = {
       badge: 'CONCEPT',
       body: [
         'On écrit ensuite, zone par zone, qui a le droit d’**ouvrir** une connexion vers qui. Le principe : le **least privilege** (moindre privilège), chaque zone n’a que ce dont elle a besoin.',
-        'Dans cet exemple : **LAN → Serveurs** sur les ports utiles (Jellyfin 8096, partage SMB 445). **Admin → tout**. **IoT → Internet** seulement. **Invités → Internet** seulement. **Serveurs → Internet** pour les mises à jour. Toutes les zones → le routeur sur le port 53, pour le DNS.',
+        'Dans cet exemple : **Maison → Serveurs** sur les ports utiles (Jellyfin 8096, partage SMB 445). **Admin → tout**. **IoT → Internet** seulement. **Invités → Internet** seulement. **Serveurs → Internet** pour les mises à jour. Toutes les zones → le routeur sur le port 53, pour le DNS.',
         'Tout ce qui n’est pas écrit est interdit : la politique de la chaîne `forward` est `drop`.',
       ],
       show: all,
@@ -108,7 +108,7 @@ export const zones: Lesson = {
       badge: 'CONCEPT',
       body: [
         'Un attaquant qui prend une machine s’en sert comme tremplin vers les autres : c’est le **lateral movement** (mouvement latéral). Sur un réseau à plat, la caméra était à un saut du NAS.',
-        'Segmentée, la caméra peut toujours joindre Internet, mais ses tentatives vers le NAS et le LAN meurent au routeur. Les dégâts restent dans la zone IoT, où il n’y a rien de précieux.',
+        'Segmentée, la caméra peut toujours joindre Internet, mais ses tentatives vers le NAS et tes PC meurent au routeur. Les dégâts restent dans la zone IoT. Et si elle n’a pas besoin du cloud, coupe-lui aussi Internet.',
       ],
       show: all,
       states: { cam: { badge: 'compromise', status: 'hot' }, core: { badge: 'IoT → interne : drop', status: 'ok' } },
@@ -125,7 +125,7 @@ export const zones: Lesson = {
       title: 'Ouvrir n’est pas répondre',
       badge: 'ASTUCE',
       body: [
-        'Le routeur est stateful : bloquer **IoT → LAN** n’empêche pas l’**admin** d’ouvrir la page de la caméra. Sa requête est un flux NEW autorisé (Admin → tout) ; la réponse de la caméra est ESTABLISHED et repasse.',
+        'Le routeur est stateful : bloquer **IoT → zones internes** n’empêche pas l’**admin** d’ouvrir la page de la caméra. Sa requête est un flux NEW autorisé (Admin → tout) ; la réponse de la caméra est ESTABLISHED et repasse.',
         'La caméra, elle, ne peut rien **initier** hors de sa zone. Une matrice se lit donc toujours dans le sens de l’ouverture de la connexion.',
       ],
       show: all,
@@ -156,8 +156,8 @@ export const zones: Lesson = {
       title: 'Ce que la segmentation casse',
       badge: 'PROBLÈME',
       body: [
-        'La découverte automatique ne traverse pas les VLAN : **mDNS** (DNS multicast) et SSDP restent dans leur réseau. Ton téléphone du LAN ne « voit » plus la TV ou l’imprimante de la zone IoT. Solution : un **mDNS reflector** (relais mDNS) sur le routeur, et une règle LAN → IoT sur les ports nécessaires.',
-        'Autre oubli fréquent : le DNS et le DHCP sont servis par le routeur. Ce n’est pas du `forward` mais de l’`input` : autorise le port 53 et le DHCP, mais pas l’interface d’admin du routeur depuis l’IoT et les invités.',
+        'La découverte automatique ne traverse pas les VLAN : **mDNS** (DNS multicast) et SSDP restent dans leur réseau. Ton téléphone, zone Maison, ne « voit » plus la TV ou l’imprimante de la zone IoT. Solution : un **mDNS reflector** (relais mDNS) sur le routeur, et une règle Maison → IoT sur les ports nécessaires.',
+        'Autre oubli fréquent : le DNS et le DHCP sont servis par le routeur. Ce n’est pas du `forward` mais de l’`input` : autorise le port 53 (UDP et TCP) et le DHCP, mais pas l’interface d’admin du routeur depuis l’IoT et les invités.',
       ],
       show: all,
       packets: [
@@ -174,9 +174,9 @@ export const zones: Lesson = {
       show: all,
       quiz: {
         question:
-          'Tu veux que la caméra (IoT) ne puisse jamais attaquer le NAS, mais que ton poste admin puisse configurer la caméra. Le routeur est stateful. Quelles règles suffisent ?',
+          'Tu veux que la caméra (IoT) ne puisse attaquer ni le NAS ni tes PC, mais que ton poste admin puisse configurer la caméra. Le routeur est stateful. Quelles règles suffisent ?',
         choices: [
-          'Bloquer IoT → Serveurs et IoT → Admin ; autoriser Admin → IoT',
+          'Bloquer IoT → toutes les zones internes ; autoriser Admin → IoT',
           'Bloquer IoT ↔ Admin dans les deux sens, puis ouvrir les réponses de la caméra à la main',
           'Mettre la caméra dans le VLAN de l’admin',
           'Aucune règle : la caméra n’a pas d’écran, elle ne peut rien attaquer',
@@ -200,7 +200,7 @@ export const zones: Lesson = {
       body: [],
       practice: {
         goal: 'Vérifier depuis le Wi-Fi invités de ta box (ou de ton point d’accès) que tes appareils du LAN sont vraiment invisibles.',
-        needs: ['un portable', 'nmap', 'le Wi-Fi invités activé sur ta box', 'l’adresse IP de ton NAS ou de ton PC'],
+        needs: ['un portable', 'un second appareil (téléphone)', 'nmap', 'le Wi-Fi invités activé sur ta box', 'l’adresse IP de ton NAS ou de ton PC'],
         minutes: 15,
         steps: [
           { text: 'Connecté au Wi-Fi **principal**, note ton adresse et ton réseau. Sur macOS :', code: 'ipconfig getifaddr en0\nnetstat -rn -f inet | grep default' },
@@ -208,12 +208,12 @@ export const zones: Lesson = {
           { text: 'Liste les appareils de ton LAN (uniquement ton propre réseau ; adapte la plage) :', code: 'sudo nmap -sn 192.168.1.0/24' },
           { text: 'Bascule sur le Wi-Fi **invités**, relève ta nouvelle adresse (mêmes commandes), puis tente de joindre ton NAS :', code: 'ping -c 3 192.168.1.50\nnc -zv -w 3 192.168.1.50 445' },
           { text: 'Regarde par où passerait le paquet :', code: 'traceroute -n 192.168.1.50' },
-          { text: 'Refais le balayage de ton sous-réseau invités :', code: 'sudo nmap -sn 192.168.2.0/24' },
+          { text: 'Connecte aussi un **second appareil** au Wi-Fi invités, note son adresse, puis balaie ton sous-réseau invités (adapte la plage) :', code: 'sudo nmap -sn 192.168.2.0/24' },
         ],
         check: [
-          'Sur le Wi-Fi invités, ton adresse est dans un **autre sous-réseau** que le LAN (par exemple 192.168.2.x contre 192.168.1.x).',
+          'Sur le Wi-Fi invités, ton adresse est en général dans un **autre sous-réseau** que le LAN (par exemple 192.168.2.x contre 192.168.1.x).',
           'Le `ping` et le `nc` vers le NAS échouent (délai dépassé) : la box ne fait pas passer le trafic invités → LAN.',
-          'Le balayage du sous-réseau invités ne montre que la box et ton portable : l’isolation des clients est active.',
+          'Le balayage du sous-réseau invités ne montre **pas** le second appareil, pourtant connecté : l’isolation des clients est active. S’il apparaît, elle ne l’est pas.',
           'Internet fonctionne toujours depuis le Wi-Fi invités.',
         ],
         more: [
@@ -233,7 +233,7 @@ export const zones: Lesson = {
           {
             heading: 'Les zones',
             items: [
-              '**LAN** : tes appareils. **Serveurs** : NAS, hyperviseur. **IoT** : caméras, TV, prises.',
+              '**Maison** : tes appareils. **Serveurs** : NAS, hyperviseur. **IoT** : caméras, TV, prises.',
               '**Invités** : Internet seulement. **Admin** : le seul qui va partout. **DMZ** : ce qui est exposé.',
               'Une zone = un VLAN + un sous-réseau, routés par le pare-feu.',
             ],

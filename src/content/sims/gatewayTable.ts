@@ -268,7 +268,7 @@ const nameOf = (n: string) => ({ box: 'la box', r2: 'le routeur du lab', isp: 'l
 
 function insight(o: { lab: string; def: string; pass: boolean }) {
   if (o.pass)
-    return 'Ça tient ! La box connaît ses deux réseaux directs, le lab par une route précise vers 192.168.1.2, et tout le reste part chez l’opérateur. L’adresse 10.0.30.7 ne correspond qu’à la route par défaut : elle part chez l’opérateur, qui jette les adresses privées. Pas de boucle.'
+    return 'Ça tient ! La box connaît ses deux réseaux directs, le lab par une route précise vers 192.168.1.2, et tout le reste part chez l’opérateur. L’adresse 10.0.30.7 ne correspond qu’à la route par défaut : elle part chez l’opérateur, qui jette les adresses privées. Pas de boucle. À savoir pour chez toi : la réponse du serveur au PC ne repasse pas par la box, ce qui peut gêner son pare-feu. Mettre la route sur le PC évite ce détour.'
   if (o.def === 'r2')
     return 'La route par défaut de la box pointe vers le routeur du lab… dont la route par défaut pointe vers la box. Tout ce qui n’est pas local fait du ping-pong entre les deux jusqu’à ce que le TTL tombe à 0 : c’est une boucle de routage. La route par défaut de la box doit sortir chez l’opérateur.'
   if (o.def === 'none')

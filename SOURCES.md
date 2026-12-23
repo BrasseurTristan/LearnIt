@@ -38,6 +38,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - bridge(8), `bridge fdb show` : https://man7.org/linux/man-pages/man8/bridge.8.html
 - Proxmox VE, Network Configuration (bridge vmbr0, interfaces tapNNNiN) : https://pve.proxmox.com/wiki/Network_Configuration
 - tcpdump(1) : https://www.tcpdump.org/manpages/tcpdump.1.html
+- https://pve.proxmox.com/wiki/Manual:_datacenter.cfg (préfixe MAC par défaut BC:24:11)
+- https://raw.githubusercontent.com/proxmox/pve-common/master/src/PVE/Network.pm (noms fwbr, fwln, fwpr)
 
 ### ARP : de l’IP à la MAC
 - RFC 826, An Ethernet Address Resolution Protocol (requête, réponse, mise à jour du cache du destinataire) : https://www.rfc-editor.org/rfc/rfc826
@@ -76,6 +78,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.rfc-editor.org/rfc/rfc6888 (exigences des CGN)
 - https://www.rfc-editor.org/rfc/rfc6335 (numéros de port sur 16 bits)
 - https://docs.docker.com/engine/network/drivers/bridge/ (pont Docker par défaut 172.17.0.0/16)
+- https://docs.k3s.io/cli/server (10.42.0.0/16 et 10.43.0.0/16 par défaut)
+- https://www.universfreebox.com/article/596643/le-saviez-vous-free-permet-de-debloquer-une-possibilite-supplementaire-sur-votre-connexion-freebox-derriere-un-nom-plutot-intimidant/amp (IPv4 partagée et full-stack chez Free)
 
 ### DHCP
 - https://www.rfc-editor.org/rfc/rfc2131 (DORA, ports 67/68, bail, T1 = 50 %, T2 = 87,5 %)
@@ -84,6 +88,9 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.rfc-editor.org/rfc/rfc5227 (détection de conflit par ARP)
 - https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html
 - https://www.tcpdump.org/manpages/tcpdump.1.html
+- https://docs.netgate.com/pfsense/en/latest/services/dhcp/ipv4.html (réservations hors de la plage)
+- https://support.apple.com/en-us/102509 (adresse Wi-Fi privée)
+- https://raw.githubusercontent.com/NetworkManager/NetworkManager/main/src/nmcli/devices.c (champs affichés par nmcli)
 
 ### IPv6, l’essentiel
 - https://www.rfc-editor.org/rfc/rfc8200 (IPv6, adresses de 128 bits)
@@ -101,6 +108,9 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.rfc-editor.org/rfc/rfc6092 (pare-feu IPv6 des box : entrées bloquées par défaut)
 - https://www.rfc-editor.org/rfc/rfc3849 (2001:db8::/32, préfixe de documentation)
 - https://developers.cloudflare.com/1.1.1.1/ip-addresses/ (2606:4700:4700::1111)
+- https://android-developers.googleblog.com/2025/09/simplifying-advanced-networking-with.html (délégation de préfixe DHCPv6 sur Android)
+- https://next.ink/brief-article/mise-a-jour-4-0-6-du-freebox-server-firewall-ipv6-et-corrections-de-bugs/ (pare-feu IPv6 désactivé par défaut, 2019)
+- https://docs.opnsense.org/manual/firewall.html (entrées bloquées par défaut)
 
 ## Transport
 
@@ -112,11 +122,14 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.rfc-editor.org/rfc/rfc7323 (window scaling, fenêtre jusqu’à ~1 Gio)
 - https://www.rfc-editor.org/rfc/rfc9438 (CUBIC, réduction de 30 %, beta = 0,7)
 - https://www.rfc-editor.org/rfc/rfc2018 (SACK)
-- https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html (tcp_syn_retries = 6, ≈ 127 s)
+- https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html (tcp_syn_retries = 6)
 - https://man7.org/linux/man-pages/man7/tcp.7.html (tcp_syn_retries, RTO, TIME_WAIT)
 - https://man7.org/linux/man-pages/man8/ss.8.html (ss -ti : rtt, cwnd)
 - https://www.tcpdump.org/manpages/tcpdump.1.html (drapeaux [S], [S.], [.], [P.], [F.], [R])
 - https://www.rfc-editor.org/rfc/rfc5737 (192.0.2.0/24 réservé à la documentation)
+- https://docs.kernel.org/networking/ip-sysctl.html (tcp_syn_retries = 6, tcp_syn_linear_timeouts = 4)
+- https://www.rfc-editor.org/rfc/rfc3819.txt (débit TCP selon le taux de pertes)
+- https://man7.org/linux/man-pages/man8/iptables-extensions.8.html (cible REJECT, tcp-reset)
 
 ### UDP, et quand le préférer
 - https://www.rfc-editor.org/rfc/rfc768 (UDP, en-tête de 8 octets)
@@ -132,6 +145,9 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.itu.int/rec/T-REC-G.114 (délai de bout en bout ≤ 150 ms pour la voix)
 - https://www.rfc-editor.org/rfc/rfc2131 (DHCP, ports 67/68)
 - https://www.rfc-editor.org/rfc/rfc5905 (NTP, port 123)
+- https://www.rfc-editor.org/rfc/rfc3551.txt (audio RTP : 20 ms par paquet par défaut)
+- https://www.rfc-editor.org/rfc/rfc8216.txt (HLS sur HTTP, y compris en direct)
+- https://raw.githubusercontent.com/isc-projects/bind9/main/bin/dig/dighost.c (dig : chrono démarré après la connexion TCP)
 
 ### Ports et sockets
 - https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml (ports 22, 53, 80, 443, 3306, 5432…)
@@ -143,6 +159,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://docs.docker.com/engine/network/packet-filtering-firewalls/ (publication de ports, Docker et ufw)
 - https://pve.proxmox.com/wiki/Ports (interface web de Proxmox sur 8006)
 - https://docs.python.org/3/library/http.server.html (python3 -m http.server --bind)
+- https://docs.docker.com/engine/network/port-publishing/ (publication sur 127.0.0.1, réseau commun sans publier de port)
 
 ### MTU, fragmentation et le piège du VPN
 - https://www.rfc-editor.org/rfc/rfc791 (IPv4, fragmentation, bit DF)
@@ -163,6 +180,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://wiki.nftables.org/wiki-nftables/index.php/Mangling_packet_headers (maxseg size set rt mtu)
 - https://man7.org/linux/man-pages/man8/ping.8.html (ping -M do -s)
 - https://man7.org/linux/man-pages/man8/tracepath.8.html (pmtu)
+- https://raw.githubusercontent.com/torvalds/linux/master/drivers/net/wireguard/socket.c (paquets WireGuard IPv4 émis sans bit DF)
 
 ## Routage
 
@@ -174,6 +192,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.rfc-editor.org/rfc/rfc1918 (adresses privées, non routées sur Internet)
 - https://www.rfc-editor.org/rfc/rfc5737 (adresses de documentation 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)
 - https://networkmanager.dev/docs/api/latest/nm-settings-nmcli.html (ipv4.route-metric : 100 Ethernet, 600 Wi-Fi par défaut)
+- https://docs.netgate.com/pfsense/en/latest/troubleshooting/asymmetric-routing.html (routage asymétrique et pare-feu à états)
+- https://www.universfreebox.com/article/594020/free-lance-enfin-une-nouveaute-reclamee-depuis-pres-de-15-ans-sur-les-freebox-avec-cette-mise-a-jour/amp (routes statiques sur Freebox, mai 2026)
 
 ### Router entre sous-réseaux
 - https://www.rfc-editor.org/rfc/rfc791 (en-tête IP, TTL)
@@ -196,6 +216,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.bitwizard.nl/mtr/ (mtr)
 - https://www.tcpdump.org/manpages/tcpdump.1.html
 - https://www.rfc-editor.org/rfc/rfc6598 (100.64.0.0/10, espace partagé des opérateurs, utilisé dans l’exemple)
+- https://www.rfc-editor.org/rfc/rfc4890.txt (types ICMPv6 à laisser passer)
+- https://man7.org/linux/man-pages/man8/traceroute.8.html (sondes -I et -T)
 
 ### Routage dynamique : OSPF et BGP en bref
 - https://www.rfc-editor.org/rfc/rfc2328 (OSPFv2 : LSA, Dijkstra, HelloInterval 10 s, RouterDeadInterval 40 s)
@@ -209,6 +231,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://www.team-cymru.com/ip-asn-mapping (whois.cymru.com)
 - https://bgp.he.net/
 - https://containerlab.dev/
+- https://docs.frrouting.org/en/latest/static.html (distance, métrique et route de secours)
 
 ## Commutation
 
@@ -228,6 +251,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Proxmox VE, Network Configuration (pont « VLAN aware », bridge-vids) : https://pve.proxmox.com/wiki/Network_Configuration
 - Proxmox VE Administration Guide : https://pve.proxmox.com/pve-docs/pve-admin-guide.html
 - pcap-filter(7) (primitive `vlan`) : https://www.tcpdump.org/manpages/pcap-filter.7.html
+- https://support.omadanetworks.com/nordic/document/12899/
 
 ### Boucles et Spanning Tree
 - IEEE 802.1 Working Group (802.1D, 802.1w, temporisations 2 s / 15 s / 20 s, priorités par pas de 4096) : https://www.ieee802.org/1/
@@ -243,6 +267,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Proxmox VE, Network Configuration (Linux Bond) : https://pve.proxmox.com/wiki/Network_Configuration
 - iperf3 : https://software.es.net/iperf/
 - ethtool(8) : https://man7.org/linux/man-pages/man8/ethtool.8.html
+- https://fasterdata.es.net/performance-testing/network-troubleshooting-tools/iperf/multi-stream-iperf3
+- https://www.kernel.org/doc/html/latest/networking/bonding.html
 
 ## Services réseau
 
@@ -257,6 +283,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Serveurs racine (13 identités a à m, nombre d’instances anycast) : https://root-servers.org/
 - IANA, zone racine et délégation de .fr : https://www.iana.org/domains/root/db/fr.html
 - Page de manuel de dig (BIND 9) : https://bind9.readthedocs.io/en/latest/manpages.html#dig-dns-lookup-utility
+- https://www.freedesktop.org/software/systemd/man/latest/systemd-resolved.service.html
 
 ### DNS local, bloqueur de pubs et split-horizon
 - RFC 8375, `home.arpa` pour les réseaux domestiques : https://www.rfc-editor.org/rfc/rfc8375
@@ -270,6 +297,12 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - AdGuard Home (réécritures DNS, listes de blocage) : https://github.com/AdguardTeam/AdGuardHome/wiki
 - AdGuard DNS public (94.140.14.14, filtrant) : https://adguard-dns.io/en/public-dns.html
 - Unbound, documentation (résolveur récursif, `local-data`) : https://unbound.docs.nlnetlabs.nl/
+- https://www.iana.org/domains/root/db/box.html
+- https://www.rfc-editor.org/rfc/rfc8106
+- https://docs.pi-hole.net/ftldns/configfile/
+- https://discourse.pi-hole.net/t/why-should-pi-hole-be-my-only-dns-server/3376
+- https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/dns-client-resolution-timeouts
+- https://support.apple.com/en-us/102602
 
 ### NTP et l’heure du réseau
 - RFC 5905, NTPv4 (UDP 123, horodatages t1-t4, formule du décalage et du délai, strates 0 à 15, 16 = non synchronisé) : https://www.rfc-editor.org/rfc/rfc5905
@@ -283,6 +316,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Proxmox VE, synchronisation de l’heure avec chrony : https://pve.proxmox.com/pve-docs/pve-admin-guide.html#_time_synchronization
 - Raspberry Pi 5, horloge temps réel (RTC) : https://www.raspberrypi.com/documentation/computers/raspberry-pi.html
 - man timedatectl : https://www.freedesktop.org/software/systemd/man/latest/timedatectl.html
+- https://ubuntu.com/server/docs/how-to/networking/chrony-client
+- https://chrony-project.org/doc/4.6/chronyc.html
 
 ### mDNS et découverte locale
 - RFC 6762, Multicast DNS (224.0.0.251 / ff02::fb, port 5353, `.local`, probing) : https://www.rfc-editor.org/rfc/rfc6762
@@ -292,6 +327,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - man avahi-daemon.conf (`enable-reflector`, `allow-interfaces`, `reflect-filters`) : https://manpages.debian.org/stable/avahi-daemon/avahi-daemon.conf.5.en.html
 - OPNsense, plugin mDNS repeater : https://docs.opnsense.org/
 - Apple, ports utilisés par les produits Apple (AirPlay, TCP 7000) : https://support.apple.com/en-us/103229
+- https://manpages.debian.org/trixie/avahi-daemon/avahi-daemon.conf.5.en.html
 
 ## Sécurité
 
@@ -307,6 +343,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://docs.kernel.org/networking/ip-sysctl.html (ip_local_port_range : 32768 à 60999 par défaut)
 - https://docs.kernel.org/networking/nf_conntrack-sysctl.html
 - https://wiki.debian.org/nftables
+- https://www.netfilter.org/projects/nftables/manpage.html
 
 ### Segmentation par zones
 - https://www.rfc-editor.org/rfc/rfc1918 (plages d’adresses privées)
@@ -324,6 +361,9 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://jellyfin.org/docs/general/networking/ (port 8096)
 - https://pve.proxmox.com/pve-docs/ (interface web sur le port 8006)
 - https://man7.org/linux/man-pages/man8/ss.8.html
+- https://assistance.free.fr/articles/1758
+- https://www.universfreebox.com/article/33656/Free-associe-une-seule-adresse-IPv4-en-ZMD-a-plusieurs-abonnes-en-partageant-les-ports/amp
+- https://raw.githubusercontent.com/fail2ban/fail2ban/master/config/jail.conf
 
 ### VPN avec WireGuard
 - https://www.wireguard.com/ (cryptokey routing, AllowedIPs, roaming)
@@ -335,6 +375,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://git.zx2c4.com/wireguard-tools/tree/contrib/reresolve-dns (re-résolution de l’Endpoint)
 - https://tailscale.com/kb/1151/what-is-tailscale
 - https://github.com/juanfont/headscale
+- https://nmap.org/book/scan-methods-udp-scan.html
+- https://raw.githubusercontent.com/WireGuard/wireguard-linux/stable/drivers/net/wireguard/send.c
 
 ### TLS, certificats et Let’s Encrypt
 - https://www.rfc-editor.org/rfc/rfc8446 (TLS 1.3, poignée de main en 1 RTT)
@@ -350,6 +392,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - https://pve.proxmox.com/wiki/Certificate_Management (ACME dans Proxmox)
 - https://crt.sh/
 - https://docs.openssl.org/master/man1/openssl-s_client/
+- https://letsencrypt.org/2025/12/02/from-90-to-45
 
 ## Web & services
 
@@ -361,6 +404,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - RFC 6066 — TLS Extensions, dont Server Name Indication : https://www.rfc-editor.org/rfc/rfc6066
 - RFC 2606 — noms réservés example.com : https://www.rfc-editor.org/rfc/rfc2606
 - Manuel de curl (-v, -I, -w, --resolve) : https://curl.se/docs/manpage.html
+- https://raw.githubusercontent.com/curl/curl/master/lib/connect.c
 
 ### Reverse proxy
 - RFC 7239 — Forwarded HTTP Extension : https://www.rfc-editor.org/rfc/rfc7239
@@ -376,6 +420,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Home Assistant — intégration HTTP (use_x_forwarded_for, trusted_proxies) : https://www.home-assistant.io/integrations/http/
 - Nextcloud — configuration derrière un reverse proxy : https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/reverse_proxy_configuration.html
 - Nginx Proxy Manager : https://nginxproxymanager.com/
+- https://caddyserver.com/docs/caddyfile/concepts
+- https://docs.nextcloud.com/server/latest/admin_manual/installation/installation_wizard.html
 
 ### Répartition de charge
 - HAProxy — documentation de configuration (inter 2s, fall 3, rise 2 par défaut ; mode tcp/http) : https://docs.haproxy.org/
@@ -385,6 +431,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - RFC 5798 — VRRP version 3 (version précédente) : https://www.rfc-editor.org/rfc/rfc5798
 - RFC 5227 — IPv4 Address Conflict Detection (ARP annonce / gratuitous ARP) : https://www.rfc-editor.org/rfc/rfc5227
 - keepalived — documentation : https://keepalived.readthedocs.io/
+- https://www.rfc-editor.org/rfc/rfc9568.txt
+- https://raw.githubusercontent.com/acassen/keepalived/master/doc/man/man5/keepalived.conf.5.in
 
 ### Le réseau de Docker
 - Docker — vue d’ensemble du réseau : https://docs.docker.com/engine/network/
@@ -397,6 +445,24 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Docker Compose — réseau par défaut d’un projet : https://docs.docker.com/compose/how-tos/networking/
 - network_namespaces(7) : https://man7.org/linux/man-pages/man7/network_namespaces.7.html
 - veth(4) : https://man7.org/linux/man-pages/man4/veth.4.html
+- https://docs.docker.com/engine/network/firewall-iptables/
+- https://docs.docker.com/engine/release-notes/28/
+
+### Partager des fichiers : NFS et SMB
+
+- https://man7.org/linux/man-pages/man5/nfs.5.html
+- https://man7.org/linux/man-pages/man5/exports.5.html
+- https://man7.org/linux/man-pages/man8/showmount.8.html
+- https://man7.org/linux/man-pages/man8/nfsstat.8.html
+- https://man7.org/linux/man-pages/man5/systemd.mount.5.html
+- https://www.rfc-editor.org/rfc/rfc7530.txt
+- https://pve.proxmox.com/wiki/Unprivileged_LXC_containers
+- https://pve.proxmox.com/wiki/Linux_Container
+- https://manpages.debian.org/bookworm/cifs-utils/mount.cifs.8.en.html
+- https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-secure-traffic
+- https://www.cisa.gov/news-events/alerts/2017/01/16/smb-security-best-practices
+- https://jellyfin.org/docs/general/post-install/transcoding/
+- https://www.whathifi.com/news/ultra-hd-4k-blu-ray-spec-about-more-just-resolution-says-bda
 
 ### Le réseau des machines virtuelles
 - Proxmox VE — Network Configuration (vmbr0, bridge-ports, VLAN aware, mode routé et NAT) : https://pve.proxmox.com/wiki/Network_Configuration
@@ -407,6 +473,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - ip-link(8), dont `vlan_filtering` : https://man7.org/linux/man-pages/man8/ip-link.8.html
 - IEEE 802.1Q (Bridges and Bridged Networks) : https://standards.ieee.org/ieee/802.1Q/10323/
 - tcpdump(1) : https://www.tcpdump.org/manpages/tcpdump.1.html
+- https://pve.proxmox.com/wiki/Renaming_a_PVE_node
 
 ## Physique & Wi-Fi
 
@@ -419,6 +486,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - IEEE 802.3bt (PoE 60 W et 90 W, 51 W et 71,3 W côté appareil) : https://www.ieee802.org/3/bt/
 - ethtool(8) : https://man7.org/linux/man-pages/man8/ethtool.8.html
 - ip-link(8) (compteurs d’erreurs avec `-s`) : https://man7.org/linux/man-pages/man8/ip-link.8.html
+- https://patents.google.com/patent/US7624197
 
 ### Wi-Fi : bandes, canaux, interférences
 - IEEE 802.11 Wireless LAN Working Group : https://www.ieee802.org/11/
@@ -427,6 +495,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Décision d’exécution (UE) 2021/1067 (6 GHz, 5 945–6 425 MHz) : https://eur-lex.europa.eu/eli/dec_impl/2021/1067/oj
 - nmcli : https://networkmanager.dev/docs/api/latest/nmcli.html
 - iw (documentation du noyau Linux, sans fil) : https://wireless.docs.kernel.org/en/latest/en/users/documentation/iw.html
+- https://documentation.meraki.com/Wireless/Design_and_Configure/Configuration_Guides/Encryption_and_Authentication/WPA3_Encryption_and_Configuration_Guide
+- https://www.kb.cert.org/vuls/id/723755
 
 ### Débit, latence, gigue : mesurer
 - iperf3 (ESnet), options : https://software.es.net/iperf/invoking.html
@@ -442,12 +512,15 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - OPNsense, Traffic Shaping : https://docs.opnsense.org/manual/shaping.html
 - Bufferbloat.net : https://www.bufferbloat.net/projects/
 - macOS : `man networkQuality` (page de manuel locale)
+- https://raw.githubusercontent.com/iproute2/iproute2/main/man/man8/tc-cake.8
+- https://github.com/esnet/iperf/releases
 
 ### Points d’accès, mesh et roaming
 - IEEE 802.11 Wireless LAN Working Group (802.11k, 802.11v et 802.11r sont intégrés à IEEE 802.11-2020) : https://www.ieee802.org/11/
 - Wi-Fi Alliance (Wi-Fi Agile Multiband, roaming) : https://www.wi-fi.org/
 - iw (lecture du BSSID et du signal) : https://wireless.docs.kernel.org/en/latest/en/users/documentation/iw.html
 - nmcli (liste des BSSID) : https://networkmanager.dev/docs/api/latest/nmcli.html
+- https://community.tp-link.com/en/home/forum/topic/596374
 
 ## Homelab : études de cas
 
@@ -458,6 +531,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Docker, Bridge network driver (bridge par défaut docker0) : https://docs.docker.com/engine/network/drivers/bridge/
 - Docker, dockerd reference (default-address-pools, bip) : https://docs.docker.com/reference/cli/dockerd/
 - NetBox documentation (IPAM) : https://netboxlabs.com/docs/netbox/
+- https://openvpn.net/community-docs/numbering-private-subnets.html
+- https://documentation.meraki.com/Wireless/Troubleshooting_and_Support/Troubleshooting/Resolving_NAT_Mode_and_Site-to-site_VPN_conflicts
 
 ### Exposer un service : redirection, VPN ou tunnel
 - RFC 6598, IANA-Reserved IPv4 Prefix for Shared Address Space (100.64.0.0/10, CGNAT) : https://www.rfc-editor.org/rfc/rfc6598
@@ -468,6 +543,9 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Cloudflare Tunnel (connecteur sortant cloudflared) : https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
 - Tailscale, How NAT traversal works : https://tailscale.com/blog/how-nat-traversal-works
 - fail2ban : https://github.com/fail2ban/fail2ban
+- https://assistance.free.fr/articles/1758
+- https://www.pomerium.com/docs/guides/jellyfin
+- https://github.com/apple-oss-distributions/netcat/blob/main/netcat.c
 
 ### Un réseau segmenté complet
 - IEEE 802.1Q, Bridges and Bridged Networks (étiquette VLAN, VID 12 bits) : https://standards.ieee.org/ieee/802.1Q/10323/
@@ -477,6 +555,7 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - RFC 6762, Multicast DNS (.local, mDNS limité au lien) : https://www.rfc-editor.org/rfc/rfc6762
 - man bridge(8) (bridge vlan show) : https://man7.org/linux/man-pages/man8/bridge.8.html
 - OPNsense documentation, VLAN and LAGG : https://docs.opnsense.org/manual/other-interfaces.html
+- https://docs.opnsense.org/manual/firewall.html
 
 ### Un accès distant sûr
 - OpenSSH, ssh(1) (-J, ProxyJump) : https://man.openbsd.org/ssh
@@ -487,6 +566,8 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - Proxmox VE Administration Guide, User Management (TOTP, WebAuthn) : https://pve.proxmox.com/pve-docs/chapter-pveum.html
 - RFC 5424, The Syslog Protocol : https://www.rfc-editor.org/rfc/rfc5424
 - WireGuard, Quick Start (wg show, latest handshake) : https://www.wireguard.com/quickstart/
+- https://pve.proxmox.com/wiki/Cluster_Manager
+- https://developer.apple.com/forums/thread/698683
 
 ### IPv6 à la maison
 - RFC 8415, DHCPv6 (délégation de préfixe) : https://www.rfc-editor.org/rfc/rfc8415
@@ -500,6 +581,9 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - RFC 8981, Temporary Address Extensions for SLAAC (privacy extensions) : https://www.rfc-editor.org/rfc/rfc8981
 - RFC 3596, DNS Extensions to Support IPv6 (AAAA) : https://www.rfc-editor.org/rfc/rfc3596
 - RIPE-690, Best Current Operational Practice for Operators: IPv6 prefix assignment for end-users (/56, /48, préfixes stables) : https://www.ripe.net/publications/docs/ripe-690/
+- https://www.rfc-editor.org/rfc/rfc10076.txt
+- https://android-developers.googleblog.com/2025/09/simplifying-advanced-networking-with.html
+- https://github.com/iproute2/iproute2/blob/main/misc/ss.c
 
 ### Méthode de dépannage
 - man ip-link(8) : https://man7.org/linux/man-pages/man8/ip-link.8.html
@@ -512,3 +596,4 @@ Deux sortes de chiffres restent sans source, et le texte les présente comme tel
 - curl, manuel (-v) : https://curl.se/docs/manpage.html
 - man resolvectl(1) : https://man7.org/linux/man-pages/man1/resolvectl.1.html
 - man ethtool(8) : https://man7.org/linux/man-pages/man8/ethtool.8.html
+- https://docs.opnsense.org/manual/firewall.html

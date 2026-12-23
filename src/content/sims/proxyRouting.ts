@@ -160,7 +160,7 @@ export const proxyRouting: SandboxScenario = {
       options: [
         { value: 'none', label: 'HTTP en clair', hint: 'Rien à configurer.' },
         { value: 'self', label: 'Certificat auto-signé au proxy', hint: 'Fabriqué avec openssl, signé par toi-même.' },
-        { value: 'acme', label: 'Terminaison TLS au proxy, Let’s Encrypt', hint: 'Certificats obtenus et renouvelés automatiquement (ACME).' },
+        { value: 'acme', label: 'Terminaison TLS au proxy, Let’s Encrypt', hint: 'Obtenus et renouvelés par ACME, avec une validation sans port 80 (TLS-ALPN-01 ou DNS-01).' },
       ],
     },
     {

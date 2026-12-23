@@ -171,7 +171,7 @@ function insight(o: { hasResolver: boolean; dhcp: string; rewrite: string; port5
   if (o.rewrite === 'none')
     return 'Depuis le LAN, `cloud.mondomaine.fr` donne l’IP publique de la box. Le PC envoie donc ses paquets vers l’extérieur de sa propre box, qui ne sait pas les renvoyer vers l’intérieur (pas de hairpin NAT). Une réécriture locale vers 192.168.1.20 évite ce détour.'
   if (o.dhcp === 'local+public')
-    return 'Avec un DNS « de secours » public, les clients interrogent indifféremment l’un ou l’autre : une requête sur deux échappe au blocage et à la réécriture locale. Pour la redondance, mets un second résolveur local, jamais un public.'
+    return 'Avec un DNS « de secours » public, rien ne garantit que les clients s’en tiennent au premier : dans cet exemple, une requête sur deux échappe au blocage et à la réécriture locale. Pour la redondance, mets un second résolveur local, jamais un public.'
   if (o.port53 === 'off')
     return 'Le PC est filtré, mais la TV interroge 8.8.8.8 en direct et ignore le DHCP. Redirige tout le port 53 sortant vers le résolveur local (sauf les requêtes du résolveur lui-même).'
   return 'Presque ! Regarde la vérification qui échoue.'
@@ -194,7 +194,7 @@ export const localDns: SandboxScenario = {
   id: 'dns-local-split',
   title: 'Construis-le : un DNS local pour toute la maison',
   situation: [
-    'Ton Nextcloud tourne sur `192.168.1.20` et doit répondre au nom `cloud.mondomaine.fr`. Dans le DNS public, ce nom pointe vers l’IP publique de ta box, `203.0.113.10`, qui redirige le port 443 vers le serveur. Ta box **ne sait pas** faire de hairpin NAT.',
+    'Ton Nextcloud tourne sur `192.168.1.20` et doit répondre au nom `cloud.mondomaine.fr`. Dans le DNS public, ce nom pointe vers l’IP publique de ta box, `203.0.113.10`, qui redirige le port 443 vers le serveur. Ta box **ne sait pas** faire de hairpin NAT, mais elle accepte des règles de NAT sur le trafic sortant (toutes ne le permettent pas : vérifie sur la tienne).',
     'Tu veux aussi bloquer les pubs pour **tous** les appareils, y compris la TV, qui ignore le DHCP et interroge **8.8.8.8 en dur**.',
     'Pose le résolveur local, puis règle le DHCP, la réécriture locale et le sort du port 53 sortant.',
   ],
@@ -250,7 +250,7 @@ export const localDns: SandboxScenario = {
       options: [
         { value: 'off', label: 'Laissé passer' },
         { value: 'block', label: 'Bloqué' },
-        { value: 'redirect', label: 'Redirigé vers le résolveur local', hint: 'Règle de NAT sur la box ou le pare-feu.' },
+        { value: 'redirect', label: 'Redirigé vers le résolveur local', hint: 'Règle de DNAT sur le routeur, avec traduction de source : le résolveur est dans le même sous-réseau que la TV.' },
       ],
     },
   ],

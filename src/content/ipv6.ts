@@ -103,7 +103,7 @@ export const ipv6: Lesson = {
       badge: 'CONCEPT',
       body: [
         'En IPv4, tu reçois une adresse. En IPv6, la box reçoit tout un bloc par **prefix delegation** (délégation de préfixe) : en général un `/56` (256 réseaux /64) ou un `/48` (65 536 réseaux), comme le recommande le RIPE pour les abonnés.',
-        'Avec `2001:db8:1234:5600::/56`, tu disposes des réseaux `2001:db8:1234:5600::/64` à `2001:db8:1234:56ff::/64`. Un /64 par VLAN du homelab : `5600` pour la maison, `5610` pour les serveurs, `5620` pour l’IoT…',
+        'Avec `2001:db8:1234:5600::/56`, tu disposes des réseaux `2001:db8:1234:5600::/64` à `2001:db8:1234:56ff::/64`. Un /64 par VLAN du homelab : `5620` pour les serveurs, `5630` pour la maison, `5640` pour l’IoT…',
         'Attention : certains opérateurs changent le préfixe à chaque reconnexion. Les adresses de tes serveurs changent alors avec lui, d’où l’intérêt des ULA, plus loin.',
       ],
       show: out,
@@ -139,9 +139,9 @@ export const ipv6: Lesson = {
       title: 'Et DHCPv6 dans tout ça ?',
       badge: 'CONCEPT',
       body: [
-        'Il existe un **DHCPv6** (DHCP pour IPv6), qui distribue les adresses depuis un serveur comme en IPv4. Des drapeaux dans l’annonce du routeur disent aux appareils s’ils doivent le consulter.',
-        'Mais Android ne prend pas ses adresses par DHCPv6 : avec DHCPv6 seul, les téléphones Android n’auraient pas d’IPv6. Dans un homelab, garde **SLAAC pour les adresses** ; les serveurs DNS peuvent passer dans l’annonce elle-même (option RDNSS) ou par un DHCPv6 sans état.',
-        'Pour un serveur qui doit garder la même adresse, configure-la à la main dans le /64, par exemple `2001:db8:1234:5610::10` : c’est plus simple et plus fiable que de compter sur DHCPv6.',
+        'Il existe un **DHCPv6** (DHCP pour IPv6), qui distribue les adresses depuis un serveur comme en IPv4.',
+        'Mais Android n’accepte pas d’adresse individuelle par DHCPv6 (les versions récentes savent seulement demander un préfixe entier) : avec un DHCPv6 classique seul, tes téléphones n’auraient pas d’IPv6. Dans un homelab, garde **SLAAC pour les adresses** ; les serveurs DNS peuvent passer dans l’annonce elle-même (option RDNSS) ou par un DHCPv6 sans état.',
+        'Un serveur doit garder la même adresse : saisis-la à la main, avec un identifiant simple comme `::10`. Si ton préfixe public peut changer, fais-le sur une adresse interne, une ULA, vue plus loin.',
       ],
       show: withBox,
       focus: ['srv'],
@@ -167,9 +167,9 @@ export const ipv6: Lesson = {
       title: 'Plus de NAT : le pare-feu devient indispensable',
       badge: 'PROBLÈME',
       body: [
-        'En IPv6, pas de NAT : chaque appareil a une adresse **globale**, joignable depuis n’importe où sur Internet. Plus besoin de redirection de port pour exposer un service : une simple règle suffit.',
+        'En IPv6, pas de NAT : chaque appareil a une adresse **globale**, joignable depuis n’importe où sur Internet.',
         'L’envers : la seule chose entre Internet et ta caméra connectée, c’est le **stateful firewall** (pare-feu à états) du routeur. Il doit laisser sortir, laisser revenir les réponses, et **bloquer tout ce qui entre** sans règle explicite.',
-        'Les box grand public le font en général par défaut ; sur un routeur de homelab que tu installes toi-même (OPNsense, Linux), c’est **à toi** de l’écrire, pour IPv6 comme pour IPv4.',
+        'Ne présume rien de ta box : en 2019, la Freebox a reçu ce pare-feu **désactivé** par défaut. Vérifie sur la tienne. OPNsense bloque les entrées d’office ; sur un routeur Linux nu, c’est **à toi** d’écrire la règle, en IPv6 comme en IPv4.',
       ],
       show: all,
       focus: ['box'],
@@ -186,11 +186,11 @@ export const ipv6: Lesson = {
       badge: 'ASTUCE',
       body: [
         'IPv6 a aussi son équivalent des adresses privées : les **ULA** (Unique Local Address, adresse locale unique), dans `fd00::/8`. Elles ne sont pas routées sur Internet.',
-        'On en tire un bloc `/48` au hasard, par exemple `fd3c:8a51:9e20::/48`, pour éviter de tomber sur le même qu’un autre réseau avec lequel tu te relierais un jour en VPN. Puis un /64 par VLAN, comme avec le préfixe public.',
-        'Un appareil garde alors une ULA stable pour parler aux services de la maison, et une **GUA** (Global Unicast Address, adresse globale) pour Internet. Si l’opérateur change ton préfixe, ton DNS interne, lui, ne bouge pas.',
+        'On en tire un bloc `/48` au hasard, par exemple `fd3c:8a51:9e20::/48`, pour éviter de tomber sur le même qu’un autre réseau avec lequel tu te relierais un jour en VPN. Puis un /64 par VLAN, que le routeur annonce en plus du préfixe public.',
+        'Un serveur garde alors une ULA fixée à la main pour la maison, et une **GUA** (Global Unicast Address, adresse globale) pour Internet. Si l’opérateur change ton préfixe, ton DNS interne, lui, ne bouge pas.',
       ],
       show: withBox,
-      states: { srv: { badge: 'fd3c:8a51:9e20:10::10', status: 'ok' } },
+      states: { srv: { badge: 'fd3c:8a51:9e20:20::10', status: 'ok' } },
       packets: [{ path: ['pc', 'sw', 'srv', 'sw', 'pc'], kind: 'req', returnKind: 'res', delay: 0, dur: 2 }],
     },
     {
@@ -204,7 +204,7 @@ export const ipv6: Lesson = {
         choices: ['2001:db8::ff00::42:8329', '2001:db8::ff00:42:8329', '2001:db8:0:0:ff00:42:8329', '2001:db8::ff:42:8329'],
         answer: 1,
         explanation:
-          'On retire les zéros en tête (`0db8` → `db8`, `0042` → `42`) et on remplace la suite de trois groupes nuls par `::`. Deux `::` sont interdits ; la troisième réponse a perdu un groupe (7 au lieu de 8) ; la quatrième a retiré des zéros **à la fin** de `ff00`, ce qui change sa valeur.',
+          'On retire les zéros en tête (`0db8` → `db8`, `0042` → `42`) et on remplace la suite de trois groupes nuls par `::`. Deux `::` sont interdits ; `2001:db8:0:0:ff00:42:8329` a perdu un groupe (7 au lieu de 8) ; écrire `ff` pour `ff00` retire des zéros **à la fin**, ce qui change la valeur.',
       },
     },
     {
@@ -217,13 +217,13 @@ export const ipv6: Lesson = {
         question: 'Ton opérateur active IPv6. Ton NAS reçoit l’adresse `2001:db8:1234:5600::10`, et son interface web d’admin écoute sur toutes les adresses. Que vérifies-tu en priorité ?',
         choices: [
           'Rien : sans redirection de port, personne ne peut l’atteindre',
-          'Que le pare-feu du routeur bloque les connexions entrantes vers le LAN en IPv6',
-          'Que le NAS ait bien une adresse link-local',
-          'Que le préfixe soit un /48 plutôt qu’un /56',
+          'Que le pare-feu du routeur bloque les connexions entrantes en IPv6',
+          'Que le NAS ait bien une adresse link-local, indispensable pour sortir',
+          'Que le préfixe soit un /48 plutôt qu’un /56, trop facile à balayer',
         ],
         answer: 1,
         explanation:
-          'En IPv6 il n’y a pas de NAT : l’adresse globale du NAS est joignable depuis Internet **si le pare-feu le laisse passer**. La première réponse est le raisonnement IPv4, faux ici. Vérifie que le routeur bloque les entrées par défaut, et n’ouvre que ce que tu as décidé.',
+          'En IPv6 il n’y a pas de NAT : l’adresse globale du NAS est joignable depuis Internet **si le pare-feu le laisse passer**. Compter sur l’absence de redirection de port est un raisonnement IPv4, faux ici. Vérifie que le routeur bloque les entrées par défaut, et n’ouvre que ce que tu as décidé.',
       },
     },
     {
@@ -237,9 +237,10 @@ export const ipv6: Lesson = {
         minutes: 15,
         steps: [
           { text: 'Tes adresses, sur macOS puis sur Linux :', code: 'ifconfig en0 | grep inet6\nip -6 addr' },
-          { text: 'Ta passerelle IPv6, sur Linux puis sur macOS :', code: 'ip -6 route show default\nnetstat -rn -f inet6 | grep default' },
+          { text: 'Ta passerelle IPv6, sur Linux puis sur macOS (adapte `en0`) :', code: 'ip -6 route show default\nnetstat -rn -f inet6 | grep default | grep en0' },
           { text: 'Appelle tous les nœuds du lien (adapte l’interface) — `ping6` sur macOS, `ping -6` sur Linux :', code: 'ping6 -c 2 ff02::1%en0\nping -6 -c 2 ff02::1%eth0' },
-          { text: 'Sors sur Internet en IPv6 (résolveur de Cloudflare), puis demande ton adresse vue de l’extérieur :', code: 'ping -6 -c 3 2606:4700:4700::1111\ncurl -6 https://ifconfig.co' },
+          { text: 'Sors sur Internet en IPv6, vers le résolveur de Cloudflare, sur macOS puis sur Linux :', code: 'ping6 -c 3 2606:4700:4700::1111\nping -6 -c 3 2606:4700:4700::1111' },
+          { text: 'Demande ton adresse vue de l’extérieur :', code: 'curl -6 https://ifconfig.co' },
         ],
         check: [
           'Tu vois au moins une adresse en `fe80::` (link-local, suivie de `%en0` ou `scope link`), et, si ton opérateur fournit IPv6, une ou plusieurs adresses globales qui commencent par `2` ou `3`, dont certaines marquées `temporary`.',
@@ -281,7 +282,7 @@ export const ipv6: Lesson = {
             heading: 'Configuration',
             items: [
               '**SLAAC** : le routeur annonce le préfixe, chaque appareil fabrique son adresse.',
-              'DHCPv6 existe, mais Android ne l’utilise pas pour ses adresses.',
+              'DHCPv6 existe, mais Android n’en accepte pas d’adresse individuelle.',
               'NDP remplace ARP ; la passerelle est souvent une adresse `fe80::`.',
             ],
           },
@@ -289,6 +290,7 @@ export const ipv6: Lesson = {
             heading: 'Pièges',
             items: [
               'Croire qu’on est protégé « comme avec le NAT » : sans pare-feu, tout est joignable.',
+              'Supposer que la box filtre déjà l’IPv6 : vérifie son réglage.',
               'Compter sur un préfixe public qui change à chaque reconnexion.',
               'Écrire deux `::` dans la même adresse.',
               'Oublier `%interface` pour viser une adresse link-local.',

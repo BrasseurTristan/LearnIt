@@ -169,6 +169,8 @@ export function simulateDhcpPool(config: SimConfig): SimResult {
 }
 
 function insight(o: { poolKey: string; leaseKey: string; mode: string; checks: { ok: boolean }[]; pass: boolean }) {
+  if (o.pass && o.leaseKey === '7j')
+    return 'Ça tient… pour ces deux jours. Aucun conflit et des serveurs réservés, mais avec un bail de 7 jours aucun invité parti ne rend son adresse : seule la taille de la plage te sauve. Au même rythme, ses 100 adresses seraient épuisées dès le quatrième jour. Un bail de 24 h règle le problème.'
   if (o.pass)
     return 'Ça tient ! La plage évite les adresses posées à la main, les serveurs ont une réservation (le DHCP leur rend toujours la même adresse), et le bail est assez court pour que les adresses des invités partis reviennent dans la plage.'
   if (!o.checks[0].ok)

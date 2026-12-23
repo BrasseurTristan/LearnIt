@@ -6,7 +6,7 @@ const DURATION = 24
 const DT = 0.25
 const RATE = 40 // requêtes par seconde
 const APP2_DOWN = 5 // app2 plante
-const MASTER_DOWN = 14 // le répartiteur principal redémarre pour une mise à jour
+const MASTER_DOWN = 14 // le répartiteur principal perd son alimentation (panne brutale : aucune annonce d’adieu)
 const FALL = 3 // échecs consécutifs avant de retirer une instance
 const ADVERT = 1 // intervalle VRRP (s)
 const BACKUP_PRIORITY = 100
@@ -62,7 +62,7 @@ export function simulateFailover(config: SimConfig): SimResult {
     if (master) {
       badges[master] = masterAlive
         ? { text: backup ? 'MASTER · VIP .50' : 'seul répartiteur', status: 'ok' }
-        : { text: 'redémarrage…', status: 'hot' }
+        : { text: 'en panne', status: 'hot' }
     }
     if (backup) badges[backup] = t >= takeoverAt - 1e-9 ? { text: 'MASTER · VIP .50', status: 'ok' } : { text: 'BACKUP', status: masterAlive ? 'ok' : 'warn' }
     else if (lbs.length === 2) badges[lbs[1]] = { text: 'personne ne le vise', status: 'warn' }
@@ -121,14 +121,14 @@ export function simulateFailover(config: SimConfig): SimResult {
 
 function insight(o: { lbs: number; health: string; entry: string; pass: boolean; errPct: number }) {
   if (o.pass)
-    return `Ça tient ! Les sondes toutes les 2 s retirent app2 après 3 échecs, puis keepalived fait passer l’IP virtuelle sur le répartiteur de secours en moins de 4 s quand le principal redémarre. Les clients visent toujours la même adresse. Sur tout l’essai, ${fr(o.errPct)} % des requêtes ont échoué : les seules pertes sont les fenêtres de détection.`
+    return `Ça tient ! Les sondes toutes les 2 s retirent app2 après 3 échecs, puis keepalived fait passer l’IP virtuelle sur le répartiteur de secours en moins de 4 s quand le principal tombe. Les clients visent toujours la même adresse. Sur tout l’essai, ${fr(o.errPct)} % des requêtes ont échoué : les seules pertes sont les fenêtres de détection.`
   if (o.lbs === 0) return 'Sans répartiteur, personne ne reçoit les requêtes des clients. Place au moins un répartiteur de charge devant les deux instances.'
   if (o.health === 'none')
     return 'Sans health checks, le répartiteur continue d’envoyer une requête sur deux à app2, morte : la moitié des utilisateurs voient une erreur jusqu’à ce que quelqu’un s’en aperçoive. Active des sondes actives.'
   if (o.health === 'slow')
     return 'Une sonde toutes les 30 s avec 3 échecs requis : app2 ne serait retirée qu’au bout d’environ 90 s. Pendant tout ce temps, une requête sur deux échoue. Sonde toutes les 2 s.'
   if (o.lbs === 1)
-    return 'Le répartiteur est devenu le point de défaillance unique : quand il redémarre, plus rien ne répond, même si app1 va très bien. Ajoute un second répartiteur et partage une IP virtuelle entre les deux.'
+    return 'Le répartiteur est devenu le point de défaillance unique : quand il tombe, plus rien ne répond, même si app1 va très bien. Ajoute un second répartiteur et partage une IP virtuelle entre les deux.'
   if (o.entry !== 'vip')
     return 'Le second répartiteur est prêt, mais les clients visent l’IP du premier : quand il tombe, personne ne bascule. Il faut une IP virtuelle portée par keepalived, que le secours reprend tout seul.'
   return 'Presque ! Regarde la vérification qui échoue.'
@@ -160,7 +160,7 @@ export const failover: SandboxScenario = {
   title: 'Construis-le : quand tout tombe',
   situation: [
     'Ton service tourne en **deux instances**, `app1` et `app2`, et reçoit **40 requêtes/s**. À t = 5 s, `app2` plante.',
-    'À t = 14 s, le répartiteur principal redémarre pour une mise à jour.',
+    'À t = 14 s, le répartiteur principal **perd son alimentation**.',
     'Place un ou deux répartiteurs, choisis leurs sondes de santé et l’adresse que visent les clients.',
   ],
   goal: 'app2 retirée en ≤ 10 s, et service rétabli ≤ 5 s après la chute du répartiteur.',

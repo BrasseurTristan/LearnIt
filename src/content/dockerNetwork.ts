@@ -136,8 +136,8 @@ export const dockerNetwork: Lesson = {
       badge: 'ASTUCE',
       body: [
         '**Ne publie pas** ce qui n’a pas à sortir : une base ou un cache n’a besoin d’aucun `-p`, l’app la joint par le réseau Docker.',
-        '`-p 127.0.0.1:8080:80` ne publie que sur la boucle locale : seul l’hôte y accède. Idéal si ton reverse proxy tourne sur l’hôte. Mieux encore : mets le reverse proxy **dans** le réseau Docker, et seul lui publie 80 et 443.',
-        'Pour vraiment filtrer un port publié, écris tes règles dans la chaîne `DOCKER-USER`, que Docker consulte avant les siennes, ou filtre en amont (pare-feu du routeur, VLAN).',
+        '`-p 127.0.0.1:8080:80` ne publie que sur la boucle locale : seul l’hôte y accède (garanti depuis Docker 28). Mieux encore : mets le reverse proxy **dans** le réseau Docker, et seul lui publie 80 et 443.',
+        'Pour vraiment filtrer un port publié, écris tes règles dans la chaîne `DOCKER-USER`, consultée avant les siennes. Piège : la DNAT est déjà faite, donc `--dport` y désigne le port du **conteneur** ; pour viser celui de l’hôte, utilise `-m conntrack --ctorigdstport 8080`.',
       ],
       show: all,
       packets: [
@@ -158,7 +158,7 @@ export const dockerNetwork: Lesson = {
       ],
       show: [...outbound, 'pc', 'e-pc-host', 'mv', 'e-host-mv'],
       packets: [{ path: ['pc', 'host', 'mv', 'host', 'pc'], kind: 'req', returnKind: 'res', delay: 0, dur: 2.2 }],
-      states: { mv: { badge: 'MAC 02:42:…', status: 'ok' } },
+      states: { mv: { badge: 'sa propre MAC', status: 'ok' } },
     },
     {
       short: 'Quiz',
@@ -171,7 +171,7 @@ export const dockerNetwork: Lesson = {
           'Ta base tourne avec `-p 5432:5432` et ufw contient `deny 5432`. Depuis un autre PC du LAN, que se passe-t-il quand on se connecte à `192.168.1.10:5432` ?',
         choices: [
           'La connexion est refusée par ufw',
-          'La connexion aboutit : la DNAT de Docker envoie le paquet vers le conteneur sans passer par les règles INPUT d’ufw',
+          'Elle aboutit : la DNAT de Docker contourne les règles d’ufw',
           'La connexion aboutit seulement en IPv6',
           'Rien ne répond, car la base n’écoute que sur le réseau Docker',
         ],
@@ -260,7 +260,7 @@ export const dockerNetwork: Lesson = {
             items: [
               '`-p 8080:80` : **DNAT** de l’hôte vers le conteneur, sur toutes les interfaces.',
               '`-p 127.0.0.1:8080:80` : seulement pour l’hôte.',
-              'Filtrer un port publié : chaîne `DOCKER-USER`, pas ufw.',
+              'Filtrer un port publié : chaîne `DOCKER-USER` (elle voit le port du conteneur), pas ufw.',
             ],
           },
           {

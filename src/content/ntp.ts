@@ -137,7 +137,7 @@ export const ntp: Lesson = {
       title: 'chrony, client et serveur',
       badge: 'CONCEPT',
       body: [
-        'Sous Linux, trois logiciels se partagent le rôle. `systemd-timesyncd` (Ubuntu, Debian minimal) n’est qu’un client **SNTP** (Simple Network Time Protocol, NTP simplifié) : il règle l’heure, mais ne peut pas servir d’autres machines. `ntpd` est l’historique. **chrony** est le choix moderne : précis, rapide à converger, à l’aise avec les machines souvent éteintes ou les VM. Proxmox VE l’utilise par défaut.',
+        'Sous Linux, trois logiciels se partagent le rôle. `systemd-timesyncd` (Debian, et Ubuntu jusqu’à 25.04) n’est qu’un client **SNTP** (Simple Network Time Protocol, NTP simplifié) : il règle l’heure, mais ne peut pas servir d’autres machines. `ntpd` est l’historique. **chrony** est le choix moderne : précis, rapide à converger, à l’aise avec les machines souvent éteintes ou les VM. Proxmox VE l’utilise par défaut, comme les installations neuves d’Ubuntu depuis 25.10.',
         '`chronyc tracking` résume l’état : la strate, `System time` (l’écart restant), `Frequency` (la dérive mesurée de ton quartz, en ppm) et `Leap status : Normal` quand tout va bien.',
         '`chronyc sources -v` liste les serveurs : `^*` marque celui qui est retenu, `^+` ceux qui sont combinés avec lui, `^?` ceux qui ne répondent pas.',
       ],
@@ -156,7 +156,7 @@ export const ntp: Lesson = {
       badge: 'ASTUCE',
       body: [
         'Monte chrony sur une machine toujours allumée (l’hôte Proxmox, ton routeur, un Pi), synchronisée sur le pool. Deux lignes suffisent : `pool pool.ntp.org iburst` pour la source, et `allow 192.168.0.0/16` pour accepter les clients de tes réseaux.',
-        'Pointe ensuite les autres machines vers lui (`server 192.168.1.10 iburst`), et annonce-le par DHCP (l’option 42). Toutes tes machines partagent alors la même référence, à quelques dixièmes de milliseconde près dans le LAN.',
+        'Pointe ensuite les autres machines vers lui (`server 192.168.1.10 iburst`) : elles partagent la même référence, à quelques dixièmes de milliseconde près. Le DHCP peut l’annoncer (option 42), mais des appareils ignorent cette option : règle ceux-là à la main.',
         'C’est précieux pour le VLAN IoT : ces appareils n’ont pas besoin d’Internet, mais ils ont besoin de l’heure. Autorise-leur seulement UDP 123 vers ton serveur local.',
       ],
       show: all,
@@ -174,9 +174,9 @@ export const ntp: Lesson = {
       title: 'Le certificat « pas encore valide »',
       badge: 'PROBLÈME',
       body: [
-        'Un Raspberry Pi antérieur au Pi 5 n’a pas de RTC : il redémarre à l’heure de son dernier arrêt, parfois des jours en arrière. Tant que NTP n’a pas corrigé, `apt update` ou `curl` échouent avec `certificate is not yet valid`.',
-        'Pire, si ce Pi est aussi ton résolveur DNS avec validation DNSSEC : les signatures ont des dates de validité, il refuse de résoudre `pool.ntp.org`… donc il ne trouve jamais sa source de temps. L’œuf et la poule.',
-        'Les parades : donne à cette machine au moins une source NTP désignée **par son adresse IP**, ton routeur par exemple, laisse `makestep` corriger d’un coup au démarrage, et vérifie l’heure en premier quand « plus rien ne marche » après une coupure de courant.',
+        'Un Raspberry Pi n’a pas de RTC avant le Pi 5, et celle du Pi 5 a besoin d’une pile en option pour survivre à une coupure. Il redémarre donc avec une heure passée : `curl` peut refuser un certificat récent (`certificate is not yet valid`), et `apt update` un dépôt (`Release file … is not valid yet`).',
+        'Pire, si ce Pi est ton résolveur DNS avec validation **DNSSEC** (signature des réponses DNS) : les signatures aussi sont datées. Il peut refuser de résoudre `pool.ntp.org`, et ne jamais trouver sa source de temps.',
+        'Les parades : une source NTP désignée **par son adresse IP**, ton routeur par exemple, `makestep` pour corriger d’un coup au démarrage, et l’heure à vérifier en premier après une coupure de courant.',
       ],
       show: all,
       states: {
@@ -219,7 +219,7 @@ export const ntp: Lesson = {
           { text: 'Sur macOS, demande l’heure au pool sans rien modifier :', code: 'sntp pool.ntp.org' },
           { text: 'Sur Linux, l’état général, puis l’état de chrony s’il est installé :', code: 'timedatectl\nchronyc tracking\nchronyc sources -v' },
           {
-            text: 'Dans un second terminal, regarde passer les paquets NTP pendant que tu relances l’étape 1 (sur Linux, `-i any`) :',
+            text: 'Dans un second terminal, regarde passer les paquets NTP (sur Linux, `-i any`). Pour provoquer un échange, relance l’étape 1 sur macOS, ou `sudo chronyc burst 1/2` sur Linux avec chrony :',
             code: 'sudo tcpdump -ni en0 udp port 123',
           },
           {
@@ -273,7 +273,7 @@ export const ntp: Lesson = {
           {
             heading: 'Homelab',
             items: [
-              'Un serveur NTP local, annoncé par DHCP (option 42).',
+              'Un serveur NTP local ; l’option 42 du DHCP l’annonce, mais des appareils l’ignorent.',
               'VLAN IoT : UDP 123 vers le serveur local, pas Internet.',
               'Machine sans RTC qui fait aussi le DNS : une source NTP par IP.',
             ],
@@ -281,7 +281,7 @@ export const ntp: Lesson = {
         ],
         questions: [
           {
-            q: 'Pourquoi une machine à l’heure de 2020 ne peut-elle plus faire `apt update` ?',
+            q: 'Pourquoi une machine à l’heure de 2020 ne peut-elle plus ouvrir de site en HTTPS ?',
             a: 'Les certificats des serveurs ont une date de début de validité postérieure : la machine les juge « pas encore valides » et refuse la connexion TLS.',
           },
           {

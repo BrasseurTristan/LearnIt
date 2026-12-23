@@ -41,7 +41,7 @@ export function allowed(config: SimConfig, from: Zone, to: Zone | 'wan'): boolea
     const wan = s.wan ?? 'trusted'
     return wan === 'all' || (wan === 'trusted' && (from === 'lan' || from === 'admin' || from === 'srv'))
   }
-  if (from === 'lan') return to === 'srv' // règle fixe : LAN → Jellyfin et partages
+  if (from === 'lan') return to === 'srv' // règle fixe : Maison → Jellyfin et partages
   if (from === 'admin') return (s.admin ?? 'block') === 'allow'
   if (from === 'iot') return (s.iot ?? 'allow') === 'allow'
   if (from === 'guest') return (s.guest ?? 'allow') === 'allow'
@@ -89,15 +89,15 @@ export function simulateZones(config: SimConfig): SimResult {
   const adminSrv = hasCore && allowed(config, 'admin', 'srv')
   const adminIot = hasCore && allowed(config, 'admin', 'iot')
   const noWan = (['lan', 'admin', 'iot', 'guest', 'srv'] as Zone[]).filter((z) => !(hasCore && allowed(config, z, 'wan')))
-  const names: Record<Zone, string> = { lan: 'LAN', admin: 'admin', iot: 'IoT', guest: 'invités', srv: 'serveurs' }
+  const names: Record<Zone, string> = { lan: 'Maison', admin: 'admin', iot: 'IoT', guest: 'invités', srv: 'serveurs' }
 
   const checks = [
     {
       label: 'La caméra compromise n’atteint pas le NAS',
       ok: hasCore && !camNas && !camLan,
-      detail: !hasCore ? 'rien n’est relié' : camNas ? `${lateral} tentatives arrivent jusqu’au NAS` : camLan ? 'elle atteint encore les PC du LAN' : 'arrêtée au routeur',
+      detail: !hasCore ? 'rien n’est relié' : camNas ? `${lateral} tentatives arrivent jusqu’au NAS` : camLan ? 'elle atteint encore les PC de la maison' : 'arrêtée au routeur',
     },
-    { label: 'Les invités ne voient pas le LAN', ok: hasCore && !guestLan, detail: guestLan ? 'un invité peut scanner tes PC' : 'isolés' },
+    { label: 'Les invités ne voient pas la maison', ok: hasCore && !guestLan, detail: guestLan ? 'un invité peut scanner tes PC' : 'isolés' },
     {
       label: 'L’admin gère toutes les zones',
       ok: adminSrv && adminIot,
@@ -115,14 +115,14 @@ export function simulateZones(config: SimConfig): SimResult {
 
 function zonesInsight(config: SimConfig, ok: boolean[], pass: boolean) {
   if (pass)
-    return 'Ça tient ! Chaque zone ne peut ouvrir que ce dont elle a besoin. La caméra compromise reste enfermée dans l’IoT, alors que l’admin, lui, peut la configurer : le pare-feu est stateful, donc les réponses de la caméra à l’admin passent même si l’IoT ne peut rien ouvrir vers l’extérieur de sa zone.'
+    return 'Ça tient ! Chaque zone ne peut ouvrir que ce dont elle a besoin. La caméra compromise reste enfermée dans l’IoT, alors que l’admin, lui, peut la configurer : le pare-feu est stateful, donc les réponses de la caméra à l’admin passent même si l’IoT ne peut rien ouvrir vers les autres zones. Une caméra qui n’a pas besoin du cloud mériterait en plus d’être privée d’Internet.'
   if (!config.placed.core) return 'Pose l’équipement central : sans lui, aucune zone n’est reliée.'
   if (config.placed.core === 'flat')
     return 'Un switch à plat met tout le monde dans le même réseau : la caméra compromise atteint directement le NAS, sans passer par aucun filtre. Pour filtrer entre zones, il faut qu’elles soient dans des réseaux différents, reliés par un routeur pare-feu.'
   if (!ok[0]) return 'La zone IoT peut ouvrir des connexions vers les autres zones : la caméra compromise s’en sert pour attaquer le NAS. C’est le mouvement latéral. Bloque IoT → zones internes.'
-  if (!ok[1]) return 'Le Wi-Fi invités voit ton LAN : le portable d’un invité (et ses virus) peut scanner tes PC. Bloque Invités → zones internes.'
+  if (!ok[1]) return 'Le Wi-Fi invités voit la zone Maison : le portable d’un invité (et ses virus) peut scanner tes PC. Bloque Invités → zones internes.'
   if (!ok[2]) return 'Tout bloquer, c’est facile ; mais tu ne peux plus administrer ton NAS ni ta caméra. Ouvre Admin → zones internes : c’est la seule zone qui a le droit d’aller partout.'
-  if (!ok[3]) return 'Les caméras et les invités ont aussi besoin d’Internet (mises à jour, application mobile). Ce qu’on bloque, ce sont les flux vers les zones internes, pas la sortie.'
+  if (!ok[3]) return 'Ici, la caméra passe par le cloud de son fabricant, et les invités viennent pour Internet. Ce qu’on bloque, ce sont les flux vers les zones internes, pas la sortie.'
   return 'Presque ! Regarde la vérification qui échoue.'
 }
 
@@ -139,20 +139,20 @@ export const zonesChallenge: SandboxScenario = {
   id: 'zones-matrice',
   title: 'Construis-le : la matrice des zones',
   situation: [
-    'Ton homelab a cinq zones : le **LAN** pour tes PC, l’**Admin** pour ton poste d’administration, l’**IoT** pour une caméra Wi-Fi bon marché, les **Invités** pour le Wi-Fi des amis et les **Serveurs** pour le NAS avec Jellyfin.',
-    'À t = 6 s, la caméra est **compromise** : elle se met à chercher le NAS et tes PC. Le LAN a déjà le droit de regarder Jellyfin.',
+    'Ton homelab a cinq zones : la **Maison** pour tes PC, l’**Admin** pour ton poste d’administration, l’**IoT** pour une caméra Wi-Fi bon marché dont l’application passe par le cloud, les **Invités** pour le Wi-Fi des amis et les **Serveurs** pour le NAS avec Jellyfin.',
+    'À t = 6 s, la caméra est **compromise** : elle se met à chercher le NAS et tes PC. La Maison a déjà le droit de regarder Jellyfin.',
     'Pose l’équipement central, puis remplis la matrice : qui a le droit d’**ouvrir** une connexion vers qui ?',
   ],
-  goal: 'La caméra n’atteint pas le NAS, les invités ne voient pas le LAN, l’admin gère tout, tout le monde a Internet.',
+  goal: 'La caméra n’atteint pas le NAS, les invités ne voient pas la maison, l’admin gère tout, tout le monde a Internet.',
   fixedNodes: [
     { id: 'lan', shape: 'laptop', at: [-6, 6] },
-    { id: 'admin', shape: 'block', at: [-6, 1], icon: Laptop, title: 'Poste admin', subtitle: 'VLAN 99', size: 0.9, height: 0.8 },
-    { id: 'guest', shape: 'block', at: [-6, -4], icon: Smartphone, title: 'Invités', subtitle: 'VLAN 40', size: 0.8, height: 0.8 },
-    { id: 'cam', shape: 'block', at: [6, 6], icon: Camera, title: 'Caméra', subtitle: 'IoT · VLAN 30', size: 0.8, height: 0.8 },
+    { id: 'admin', shape: 'block', at: [-6, 1], icon: Laptop, title: 'Poste admin', subtitle: 'VLAN 10', size: 0.9, height: 0.8 },
+    { id: 'guest', shape: 'block', at: [-6, -4], icon: Smartphone, title: 'Invités', subtitle: 'VLAN 50', size: 0.8, height: 0.8 },
+    { id: 'cam', shape: 'block', at: [6, 6], icon: Camera, title: 'Caméra', subtitle: 'IoT · VLAN 40', size: 0.8, height: 0.8 },
     { id: 'nas', shape: 'cylinder', at: [6, 1], color: 'lilac', icon: HardDrive, title: 'NAS', subtitle: 'Serveurs · VLAN 20' },
     { id: 'net', shape: 'block', at: [6, -4], color: 'stone', icon: Globe, title: 'Internet', size: 1, height: 1.2 },
   ],
-  labels: [{ id: 'l-lan', node: 'lan', text: 'LAN · VLAN 10', dy: 88 }],
+  labels: [{ id: 'l-lan', node: 'lan', text: 'Maison · VLAN 30', dy: 88 }],
   slots: [{ id: 'core', at: [0, 1], accepts: ['fw', 'flat'] }],
   pieces: [
     { id: 'fw', name: 'Routeur pare-feu', icon: Shield, color: 'rose', shape: 'block', count: 1, title: 'Pare-feu', subtitle: 'route les VLAN' },
@@ -164,7 +164,7 @@ export const zonesChallenge: SandboxScenario = {
       label: 'IoT → zones internes',
       default: 'allow',
       options: [
-        { value: 'allow', label: 'Autoriser', hint: 'La caméra peut ouvrir des connexions vers le LAN et les serveurs.' },
+        { value: 'allow', label: 'Autoriser', hint: 'La caméra peut ouvrir des connexions vers la maison et les serveurs.' },
         { value: 'block', label: 'Bloquer', hint: 'Elle ne peut que répondre à ce qu’on lui demande.' },
       ],
     },
@@ -192,7 +192,7 @@ export const zonesChallenge: SandboxScenario = {
       default: 'trusted',
       options: [
         { value: 'all', label: 'Toutes les zones' },
-        { value: 'trusted', label: 'LAN, admin et serveurs seulement' },
+        { value: 'trusted', label: 'Maison, admin et serveurs seulement' },
         { value: 'none', label: 'Aucune zone' },
       ],
     },
@@ -203,6 +203,6 @@ export const zonesChallenge: SandboxScenario = {
   speed: 1,
   hints: [
     'On ne peut filtrer qu’entre deux réseaux différents : il faut un routeur entre les zones.',
-    'Bloquer « IoT → LAN » n’empêche pas l’admin de parler à la caméra : un pare-feu stateful laisse passer les réponses.',
+    'Bloquer « IoT → Maison » n’empêche pas l’admin de parler à la caméra : un pare-feu stateful laisse passer les réponses.',
   ],
 }

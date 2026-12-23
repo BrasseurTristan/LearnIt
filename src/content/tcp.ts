@@ -48,7 +48,7 @@ export const tcp: Lesson = {
       title: 'IP ne promet rien',
       badge: 'PROBLÈME',
       body: [
-        'IP achemine des paquets en mode **best effort** (au mieux) : il fait de son mieux, sans aucune garantie. Un paquet peut être **perdu** quand un tampon déborde ou que le Wi-Fi est brouillé ; il peut arriver **en double**, ou **dans le désordre** s’il a pris un autre chemin.',
+        'Le port mène au bon programme ; encore faut-il que les données arrivent. IP achemine les paquets en mode **best effort** (au mieux), sans aucune garantie. Un paquet peut être **perdu** quand un tampon déborde ou que le Wi-Fi est brouillé ; il peut arriver **en double**, ou **dans le désordre** s’il a pris un autre chemin.',
         'Pour une page web, un `git clone` ou une sauvegarde, il faut pourtant recevoir **chaque octet, une seule fois, dans l’ordre**. C’est le travail de **TCP** (Transmission Control Protocol), la couche transport au-dessus d’IP.',
       ],
       show: all,
@@ -199,8 +199,8 @@ export const tcp: Lesson = {
       title: '« Connection refused » ou timeout ?',
       badge: 'ASTUCE',
       body: [
-        'Si personne n’écoute sur le port visé, le système du serveur répond aussitôt par un **RST** (reset, réinitialisation) : ton client affiche **Connection refused** en quelques millisecondes. La machine est joignable, c’est le **service** qui n’est pas là (arrêté, ou mauvais port).',
-        'Si un pare-feu **jette** le SYN sans rien dire, le client renvoie son SYN en doublant l’attente à chaque fois : sous Linux, il abandonne au bout d’environ **2 minutes** (6 renvois : 1 + 2 + 4 + 8 + 16 + 32 + 64 s). Un **timeout** pointe vers un pare-feu, une mauvaise IP ou une route absente.',
+        'Si personne n’écoute sur le port visé, le système du serveur répond aussitôt par un **RST** (reset, réinitialisation) : ton client affiche **Connection refused** en quelques millisecondes. C’est presque toujours le **service** qui manque (arrêté, ou mauvais port) ; plus rarement, un pare-feu réglé pour **rejeter**.',
+        'Si un pare-feu **jette** le SYN sans rien dire, le client renvoie son SYN plusieurs fois, en espaçant de plus en plus : sous Linux, il abandonne au bout d’environ **2 minutes**. Un **timeout** pointe vers un pare-feu, une mauvaise IP ou une route absente.',
         'Dans ton homelab, c’est le premier tri à faire quand « ça ne marche pas ».',
       ],
       show: all,
@@ -217,7 +217,7 @@ export const tcp: Lesson = {
       ],
       metrics: [
         { label: 'Refusé (RST)', value: 20, unit: 'ms', tone: 'success' },
-        { label: 'Timeout (Linux)', value: 127, unit: 's', highlight: true, tone: 'danger' },
+        { label: 'Timeout (Linux, environ)', value: 2, unit: 'min', highlight: true, tone: 'danger' },
       ],
     },
     {
@@ -231,8 +231,8 @@ export const tcp: Lesson = {
           'Le client a envoyé 4 segments de 1 000 octets : `seq=1`, `seq=1001`, `seq=2001`, `seq=3001`. Le 2e est perdu. Quel ACK le serveur renvoie-t-il à la réception des 3e et 4e ?',
         choices: [
           '`ack=4001` : il a reçu le dernier segment',
-          '`ack=1001`, deux fois : il attend toujours l’octet 1001',
-          '`ack=3001` puis `ack=4001`',
+          '`ack=1001`, deux fois',
+          '`ack=3001` puis `ack=4001` : un par segment reçu',
           'Aucun : il attend que le trou soit comblé pour répondre',
         ],
         answer: 1,
@@ -265,14 +265,17 @@ export const tcp: Lesson = {
             text: 'Sur macOS, remplace `any` par ton interface (souvent `en0` pour le Wi-Fi ; `route -n get default | grep interface` te la donne) :',
             code: "sudo tcpdump -ni en0 -c 12 'tcp port 80 and host example.com'",
           },
-          { text: 'Dans un second terminal, fais une requête HTTP simple :', code: 'curl -s -o /dev/null http://example.com/' },
+          {
+            text: 'Dans un second terminal, fais une requête HTTP simple, en IPv4. Si la capture ne s’arrête pas toute seule, Ctrl+C :',
+            code: 'curl -4 -s -o /dev/null http://example.com/',
+          },
           {
             text: 'Maintenant, un port fermé sur ta propre machine (rien n’écoute normalement sur le port 9) :',
             code: 'nc -vz -w 5 127.0.0.1 9',
           },
           {
-            text: 'Et une adresse qui ne répond jamais (`192.0.2.1` est réservée à la documentation, aucun routeur ne la livre) :',
-            code: 'nc -vz -w 5 192.0.2.1 80',
+            text: 'Et une adresse qui ne répond jamais (`192.0.2.1` est réservée à la documentation, aucun routeur ne la livre). Linux, puis macOS, où le délai de connexion est `-G` :',
+            code: 'nc -vz -w 5 192.0.2.1 80\nnc -vz -G 5 192.0.2.1 80',
           },
           {
             text: 'Sur Linux, regarde l’état interne de tes connexions : RTT mesuré, fenêtre de congestion (`cwnd`), retransmissions.',
@@ -281,13 +284,13 @@ export const tcp: Lesson = {
         ],
         check: [
           'Les trois premières lignes de `tcpdump` portent les drapeaux `[S]`, `[S.]` puis `[.]` : SYN, SYN-ACK (le point signifie ACK), ACK.',
-          'Le `[S]` affiche en général `mss 1460` et `wscale` dans ses options : MSS et window scaling sont négociés dès le SYN.',
+          'Le `[S]` affiche en général `mss 1460` (ce serait 1440 en IPv6) et `wscale` dans ses options : MSS et window scaling sont négociés dès le SYN.',
           'À la fin, des segments `[F.]` dans les deux sens : la fermeture par FIN.',
-          'Le port 9 répond **immédiatement** `Connection refused` ; `192.0.2.1` attend les 5 s de `-w 5` puis abandonne (timeout).',
+          'Le port 9 répond **immédiatement** `Connection refused` ; `192.0.2.1` attend 5 s puis abandonne (timeout).',
           'Sur Linux, `ss -ti` affiche des champs comme `rtt:12.3/4.1` et `cwnd:10`.',
         ],
         more: [
-          'Lance `curl -s -o /dev/null -w "%{time_connect}\\n" https://example.com/` : ce temps correspond-il à un aller-retour mesuré par `ping` ?',
+          'Lance `curl -s -o /dev/null -w "%{time_namelookup} %{time_connect}\\n" https://example.com/`. Le second temps inclut la résolution DNS : soustrais le premier. Retrouves-tu un aller-retour mesuré par `ping` ?',
           'Sur macOS, `netstat -s -p tcp | grep -i retrans` compte les retransmissions depuis le démarrage.',
         ],
       },
@@ -305,7 +308,7 @@ export const tcp: Lesson = {
             items: [
               '**Three-way handshake** : SYN → SYN-ACK → ACK, un aller-retour avant le premier octet.',
               'Fermeture : un FIN par sens, chacun acquitté ; puis TIME_WAIT (60 s sous Linux).',
-              '**RST** : « personne n’écoute ici », d’où un `Connection refused` immédiat.',
+              '**RST** : en général « personne n’écoute ici », d’où un `Connection refused` immédiat.',
             ],
           },
           {
@@ -327,7 +330,7 @@ export const tcp: Lesson = {
           {
             heading: 'Diagnostic',
             items: [
-              '**Refusé** : la machine répond, le service est absent ou sur un autre port.',
+              '**Refusé** : la machine répond, le service est absent ou sur un autre port (plus rarement, un pare-feu rejette).',
               '**Timeout** : un pare-feu jette, l’IP est fausse ou la route manque.',
               '`tcpdump` : `[S]`, `[S.]`, `[.]`, `[P.]`, `[F.]`, `[R]`.',
             ],
@@ -340,7 +343,7 @@ export const tcp: Lesson = {
           },
           {
             q: 'Ton client dit « Connection refused ». Que sais-tu déjà ?',
-            a: 'La machine est joignable et a répondu par un RST : aucun programme n’écoute sur ce port (service arrêté, mauvais port, ou service attaché à une autre adresse).',
+            a: 'Quelqu’un a répondu : ce n’est pas un paquet perdu. Presque toujours, aucun programme n’écoute sur ce port (service arrêté, mauvais port, ou service attaché à une autre adresse). Sinon, un pare-feu rejette la connexion au lieu de la jeter.',
           },
           {
             q: 'Pourquoi la fenêtre limite-t-elle le débit sur un long trajet ?',

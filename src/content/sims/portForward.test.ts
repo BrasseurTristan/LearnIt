@@ -29,7 +29,10 @@ describe('Exposer Jellyfin', () => {
     expect(r.checks[2].ok).toBe(false)
   })
   it('échoue avec la DMZ', () => {
-    expect(run({ ...good, fwd: 'dmz' }).pass).toBe(false)
+    const r = run({ ...good, fwd: 'dmz' })
+    expect(r.pass).toBe(false)
+    expect(r.checks[0].ok).toBe(false)
+    expect(r.checks[2].ok).toBe(false)
   })
   it('est déterministe', () => {
     expect(run(good)).toEqual(run(good))

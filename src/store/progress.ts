@@ -11,6 +11,8 @@ interface ProgressState {
   dark: boolean
   markSeen: (lesson: string, step: number) => void
   answer: (key: string, choice: number) => void
+  /** Efface une réponse pour retenter le quiz. */
+  retry: (key: string) => void
   win: (key: string) => void
   toggleDark: () => void
   reset: () => void
@@ -30,6 +32,11 @@ export const useProgress = create<ProgressState>()(
           return { seen: { ...s.seen, [lesson]: [...list, step] } }
         }),
       answer: (key, choice) => set((s) => ({ quiz: { ...s.quiz, [key]: choice } })),
+      retry: (key) =>
+        set((s) => {
+          const { [key]: _, ...quiz } = s.quiz
+          return { quiz }
+        }),
       win: (key) => set((s) => ({ wins: { ...s.wins, [key]: true } })),
       toggleDark: () => set((s) => ({ dark: !s.dark })),
       reset: () => set({ seen: {}, quiz: {}, wins: {} }),

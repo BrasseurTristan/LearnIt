@@ -115,7 +115,7 @@ function insight(o: { mode: string; timers: string; pass: boolean }) {
   if (o.mode === 'static')
     return 'Une route statique ne sait rien de l’état du chemin : A envoie toujours vers C, même quand le lien est mort au milieu. Il faut qu’un humain la change… ou qu’un protocole s’en charge.'
   if (o.mode === 'floating')
-    return 'Une route statique « flottante » (de secours, avec une distance plus haute) ne prend le relais que si la route principale disparaît, c’est-à-dire si l’interface tombe. Ici, le lien casse au milieu : l’interface de A reste allumée, la route principale reste, et le trafic part dans le vide.'
+    return 'Une route statique « flottante » (de secours, avec une métrique ou une distance plus haute) ne prend le relais que si la route principale disparaît, c’est-à-dire si l’interface tombe. Ici, le lien casse au milieu : l’interface de A reste allumée, la route principale reste, et le trafic part dans le vide.'
   if (o.mode === 'ospf' && o.timers === 'default')
     return 'OSPF bascule bien… mais avec les délais par défaut (hello 10 s, dead 40 s), A attend jusqu’à 40 s de silence avant de déclarer C mort. Ici, la coupure dure plus de 30 s. Raccourcis les délais (ou ajoute BFD).'
   return 'Presque ! Regarde la vérification qui échoue.'
@@ -157,7 +157,7 @@ export const ospfFailover: SandboxScenario = {
       default: 'static',
       options: [
         { value: 'static', label: 'Route statique via C', hint: 'Une seule route, tapée à la main.' },
-        { value: 'floating', label: 'Statique + route de secours via B', hint: 'La route de secours a une distance plus haute.' },
+        { value: 'floating', label: 'Statique + route de secours via B', hint: 'La route de secours a une priorité plus faible.' },
         { value: 'ospf', label: 'OSPF sur les trois routeurs', hint: 'Les routeurs échangent leurs liens et recalculent.' },
       ],
     },
